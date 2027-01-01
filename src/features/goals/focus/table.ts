@@ -16,6 +16,7 @@ import {
   type Action,
 } from '../model';
 import { activeElement, getFrame, h, icon, pick, reducedMotion, signal, targetOf } from '../dom';
+import { isDoneToday } from '../habits';
 import { lensFilter, play, EASE } from './ui';
 import type { LookHost } from '../look';
 import type { Target } from './editor';
@@ -372,11 +373,6 @@ export function createTable({
     const c = cellAt(d, s);
     c.el.classList.toggle('is-empty', !action);
     fill(c.iconSlot, action ? iconFor(action.name, d) : 'plus');
-    c.field?.setAttribute('aria-label', action ? action.name : tr('Новое действие'));
-    c.more?.setAttribute(
-      'aria-label',
-      action ? `${tr('Подробнее')}: ${action.name}` : tr('Подробнее'),
-    );
     if (c.more) c.more.hidden = !action;
     const others = action?.dirs.filter((v) => v !== d) ?? [];
     c.meta.replaceChildren(
@@ -397,6 +393,22 @@ export function createTable({
         : []),
     );
   }
+  /** Squares whose habit is done today glow a little; the labels say it too. */
+  function marks() {
+    for (let d = 0; d < SIDE; d++)
+      S.acts[d].forEach((a, s) => {
+        const c = cellAt(d, s),
+          done = a !== null && isDoneToday(id(a.n)),
+          note = done ? `, ${tr('Сделано сегодня')}` : '';
+        c.el.classList.toggle('is-done', done);
+        c.el.title = done ? tr('Сделано сегодня') : '';
+        c.field?.setAttribute('aria-label', a ? a.n + note : tr('Новое действие'));
+        c.more?.setAttribute(
+          'aria-label',
+          a ? `${tr('Подробнее')}: ${a.n}${note}` : tr('Подробнее'),
+        );
+      });
+  }
   function syncMini(block: HTMLElement, d: number) {
     block.setAttribute('aria-label', dirName(d));
     ([...block.children] as HTMLElement[]).forEach((dot, j) => {
@@ -406,6 +418,7 @@ export function createTable({
     });
   }
   function sync() {
+    marks();
     const actions = new Map(actionList().map((a) => [a.id, a]));
     for (let d = 0; d < SIDE; d++) {
       S.acts[d].forEach((a, s) => {
@@ -590,6 +603,7 @@ export function createTable({
   return {
     el,
     sync,
+    marks,
     setFocus,
     setOut,
     move,

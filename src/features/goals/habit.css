@@ -1,0 +1,174 @@
+/* ---- «Привычка» in the card of an action, and squares whose habit is done today ---- */
+.habit button {
+  color: inherit;
+}
+.habit .i {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.habit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-left: 6px;
+}
+.habit-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.habit-streak,
+.habit-note {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.habit-streak {
+  flex: none;
+}
+.habit .habit-unlink {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--muted);
+}
+.habit-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.habit-week li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+.habit-week i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) calc(var(--part) * 60%), transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 46%, var(--line));
+  transition: background-color 260ms ease;
+}
+.habit-week .is-done i {
+  background: var(--c);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c) 50%, transparent);
+}
+.habit-week .is-off i {
+  scale: 0.36;
+  background: var(--line);
+  box-shadow: none;
+}
+.habit-week .is-future i {
+  opacity: 0.45;
+}
+.habit-week .is-today {
+  color: var(--text);
+}
+.habit .habit-mark,
+.habit .habit-toggle,
+.habit .habit-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition:
+    background-color 180ms ease,
+    scale 130ms ease;
+}
+.habit .habit-mark,
+.habit .habit-toggle {
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 34%, transparent);
+}
+.habit .habit-mark {
+  font-variant-numeric: tabular-nums;
+}
+.habit-tick {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.habit-mark[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--c) 30%, transparent);
+}
+.habit-mark[aria-pressed='true'] .habit-tick {
+  background: var(--c);
+  color: #fff;
+}
+.habit-tick .i {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.4;
+}
+.habit :is(.habit-mark, .habit-toggle):disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.habit button:not(:disabled):active {
+  scale: 0.98;
+}
+.habit-toggle span {
+  flex: 1;
+}
+.habit-toggle > .i:last-child {
+  color: var(--muted);
+  transition: rotate 220ms ease;
+}
+.habit-toggle[aria-expanded='true'] > .i:last-child {
+  rotate: 90deg;
+}
+.habit-options {
+  max-height: 232px;
+  margin-top: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.habit .habit-option {
+  min-height: 44px;
+  font-weight: 550;
+}
+.habit-option > .i {
+  color: color-mix(in srgb, var(--c) 78%, var(--text));
+}
+.habit-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .habit .habit-option:hover,
+  .habit .habit-unlink:hover {
+    background-color: color-mix(in srgb, var(--c) 14%, transparent);
+    color: var(--text);
+  }
+}
+/* On a phone the sheet itself scrolls. */
+@container (max-width: 760px) {
+  .habit-options {
+    max-height: none;
+    overflow: visible;
+  }
+}

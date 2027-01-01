@@ -24,6 +24,7 @@ const printOf = (map: GoalsMap): string =>
     map.dirs,
     map.acts.map((row) => row.map((a) => a?.n ?? null)),
     Object.entries(map.also).sort(([a], [b]) => (a < b ? -1 : 1)),
+    Object.entries(map.links ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
     map.goals.map((g) => [g.n, g.d, g.p]),
     map.wishes,
   ]);
@@ -58,7 +59,9 @@ function show(next: GoalsSnapshot): void {
   const first = !snapshot;
   if (snapshot && next.revision <= snapshot.revision) return;
   snapshot = next;
-  const kept = first ? takeUnsent() : null;
+  const unsent = first ? takeUnsent() : null;
+  // An older page kept its changes without the links to habits.
+  const kept = unsent && { ...unsent, map: { links: next.map.links ?? {}, ...unsent.map } };
   if (!kept || printOf(kept.map) === printOf(next.map)) return replaceMap(next.map);
   if (kept.revision !== next.revision) {
     complain(tr('Цели изменились на другом устройстве. Показана свежая версия.'));

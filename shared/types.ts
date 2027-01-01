@@ -326,6 +326,8 @@ export interface GoalsMap {
   acts: ({ n: string } | null)[][];
   /** Extra directions an action affects; the key is its text in lower case. */
   also: Record<string, number[]>;
+  /** Habit id of an action, by the same key. Missing in a map that an older page sends. */
+  links?: Record<string, string>;
   goals: GoalItem[];
   wishes: string[];
 }

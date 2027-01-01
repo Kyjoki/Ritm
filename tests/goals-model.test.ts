@@ -122,3 +122,34 @@ test('duplicates are reported to the caller', () => {
   assert.equal(model.addWish('Fly'), true);
   assert.equal(saved.length, 1);
 });
+
+test('a habit follows its action through renames, and leaves with it', () => {
+  model.linkHabit('walk', 'h1');
+  model.renameAction('walk', 'Jog');
+  assert.deepEqual(S.links, { jog: 'h1' });
+  model.setSquare(0, 0, 'Run');
+  assert.deepEqual(S.links, { jog: 'h1' }, 'the other copy keeps the habit');
+  model.setSquare(1, 0, 'Hike');
+  assert.deepEqual(S.links, { hike: 'h1' });
+  const undo = model.removeAction('hike');
+  assert.deepEqual(S.links, {});
+  undo();
+  assert.deepEqual(S.links, { hike: 'h1' });
+  model.clearSquare(1, 0)();
+  assert.deepEqual(S.links, { hike: 'h1' });
+  model.linkHabit('hike', null);
+  assert.deepEqual(saved.at(-1)?.links, {});
+});
+
+test('an action that is not on the map cannot be linked', () => {
+  model.linkHabit('nothing', 'h1');
+  assert.deepEqual(S.links, {});
+  assert.equal(saved.length, 0);
+});
+
+test('a map stored before the links existed opens without them', () => {
+  const { links: _links, ...old } = S;
+  model.replaceMap({ ...old, links: undefined });
+  assert.equal(model.habitLink('walk'), undefined);
+  assert.deepEqual(S.links, {});
+});

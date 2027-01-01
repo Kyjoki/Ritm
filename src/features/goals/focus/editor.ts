@@ -9,6 +9,7 @@ import {
   hasGoal,
   id,
   isIn,
+  onChange,
   removeAction,
   removeGoal,
   renameAction,
@@ -17,7 +18,9 @@ import {
   toggleLink,
   tr,
 } from '../model';
-import { fitHeight, getFrame, h, icon, isPhone, signal } from '../dom';
+import { habitPart } from '../habit-part';
+import { onHabits } from '../habits';
+import { fitHeight, getFrame, h, icon, isPhone, observeSize, signal } from '../dom';
 import type { LookHost } from '../look';
 import { play } from './ui';
 
@@ -33,9 +36,9 @@ interface EditorOptions {
 }
 type Choices = HTMLElement | null;
 
-function position(dialog: HTMLElement, anchor: Anchor) {
+function position(dialog: HTMLElement, anchor: DOMRect) {
   if (isPhone()) return;
-  const a = anchor.getBoundingClientRect(),
+  const a = anchor,
     height = dialog.offsetHeight;
   const right = a.right + GAP + WIDTH < innerWidth - GAP;
   const left = right ? a.right + GAP : Math.max(GAP, a.left - GAP - WIDTH);
@@ -67,6 +70,7 @@ interface Subject {
   max: number;
   commit: (text: string) => void;
   choices: (close: () => void) => Choices;
+  habit?: ReturnType<typeof habitPart>;
   remove?: () => void;
 }
 function subjectOf(target: Target, { tell, renamed }: EditorOptions): Subject | null {
@@ -121,7 +125,9 @@ function subjectOf(target: Target, { tell, renamed }: EditorOptions): Subject | 
     max: NAME_MAX,
     commit(text) {
       if (id(text) !== key) renamed(`a:${key}`, `a:${id(text)}`);
-      key = renameAction(key, text);
+      const before = key;
+      key = id(text); // the card is redrawn during the change and must already know the new name
+      key = renameAction(before, text);
     },
     choices: () =>
       picks(
@@ -137,6 +143,7 @@ function subjectOf(target: Target, { tell, renamed }: EditorOptions): Subject | 
             }),
           ),
       ),
+    habit: habitPart(() => key),
     remove: () => tell(tr('Действие удалено'), removeAction(key)),
   };
 }
@@ -181,7 +188,15 @@ export function openEditor(target: Target, anchor: Anchor, options: EditorOption
     if (fade) fade.onfinish = () => dialog.close();
     else dialog.close();
   };
-  dialog.onclose = () => dialog.remove();
+  const habit = subject.habit;
+  const stops = habit ? [onHabits(habit.refresh), onChange(habit.refresh)] : [];
+  let stopSize = () => {};
+  const gone = () => {
+    stopSize();
+    stops.forEach((stop) => stop());
+    dialog.remove();
+  };
+  dialog.onclose = gone;
   dialog.onpointerdown = (e) => {
     if (e.target !== dialog) return;
     const box = dialog.getBoundingClientRect();
@@ -209,6 +224,7 @@ export function openEditor(target: Target, anchor: Anchor, options: EditorOption
   const remove = subject.remove;
   dialog.append(
     h('div', { class: 'editor-name' }, input),
+    subject.habit?.el ?? '',
     subject.choices(close) ?? '',
     h(
       'div',
@@ -243,10 +259,12 @@ export function openEditor(target: Target, anchor: Anchor, options: EditorOption
     ),
   );
   getFrame().append(dialog);
-  signal().addEventListener('abort', () => dialog.remove());
+  signal().addEventListener('abort', gone);
   dialog.showModal();
   fitHeight(input);
-  position(dialog, anchor);
+  const rect = anchor.getBoundingClientRect();
+  position(dialog, rect);
+  if (habit) stopSize = observeSize(dialog, () => position(dialog, rect));
   if (matchMedia('(pointer: coarse)').matches) input.blur();
   play(
     dialog,

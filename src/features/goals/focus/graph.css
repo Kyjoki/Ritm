@@ -306,3 +306,8 @@
     max-width: calc(100% - 58px);
   }
 }
+/* The habit of this action is done today. */
+.is-done .shape {
+  fill: color-mix(in srgb, var(--c) 58%, var(--canvas));
+  stroke: var(--c);
+}

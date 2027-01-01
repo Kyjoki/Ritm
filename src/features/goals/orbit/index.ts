@@ -220,6 +220,10 @@ export function mountOrbit(host: LookHost): Look {
       if (selected && !exists(selected)) go(null);
       panel.refresh();
     },
+    marks() {
+      scene.marks();
+      panel.refresh();
+    },
     repaint: () => scene.repaint(),
   };
 }

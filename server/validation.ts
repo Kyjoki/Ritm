@@ -103,6 +103,10 @@ export const goalsMapSchema = z
     also: z
       .record(z.string().min(1).max(120), z.array(direction).max(GOALS_SIDE))
       .refine((value) => Object.keys(value).length <= GOALS_SIDE * GOALS_SIDE),
+    links: z
+      .record(z.string().min(1).max(120), idSchema)
+      .refine((value) => Object.keys(value).length <= GOALS_SIDE * GOALS_SIDE)
+      .optional(),
     goals: z
       .array(z.object({ n: goalsText, d: direction, p: z.number().int().min(0).max(100) }).strict())
       .max(100)

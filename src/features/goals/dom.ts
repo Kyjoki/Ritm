@@ -85,10 +85,15 @@ export function inFrame(event: { clientX: number; clientY: number }): { x: numbe
   const box = frame.getBoundingClientRect();
   return { x: event.clientX - box.left, y: event.clientY - box.top };
 }
-export function observeSize(element: Element, onResize: () => void): void {
+export function observeSize(element: Element, onResize: () => void): () => void {
   const observer = new ResizeObserver(onResize);
   observer.observe(element);
-  life.signal.addEventListener('abort', () => observer.disconnect());
+  const stop = () => observer.disconnect();
+  life.signal.addEventListener('abort', stop);
+  return () => {
+    life.signal.removeEventListener('abort', stop);
+    stop();
+  };
 }
 const sizesItself = (): boolean => CSS.supports('field-sizing', 'content');
 /** Older Safari and Firefox do not grow a textarea with its text. */

@@ -47,6 +47,21 @@ test('a stale revision is refused and the accepted one grows by one', () => {
   assert.throws(() => nextGoalsSnapshot(first, empty(), 0), { code: 'GOALS_CONFLICT' });
 });
 
+test('links to habits are kept when an older page does not send them', () => {
+  const habit = '11111111-1111-4111-8111-111111111111';
+  const linked = nextGoalsSnapshot(
+    emptyGoalsSnapshot(),
+    { ...withAction('Walk'), links: { walk: habit } },
+    0,
+  );
+  const { links: _links, ...old } = withAction('Walk');
+  assert.deepEqual(nextGoalsSnapshot(linked, old, 1).map.links, { walk: habit });
+  const { links: _none, ...renamed } = withAction('Jog');
+  assert.deepEqual(nextGoalsSnapshot(linked, renamed, 1).map.links, {});
+  assert.deepEqual(nextGoalsSnapshot(linked, { ...old, links: {} }, 1).map.links, {});
+  assert.equal(goalsMapSchema.safeParse({ ...old, links: { walk: 'not an id' } }).success, false);
+});
+
 test('goals API needs the owner session, saves the map and reports conflicts', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'ritm-goals-api-'));
   const instance = createApp({

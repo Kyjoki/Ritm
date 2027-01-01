@@ -18,6 +18,7 @@ import {
   tr,
 } from '../model';
 import { activeElement, getFrame, h, icon, isPhone, pick } from '../dom';
+import { habitPart } from '../habit-part';
 import { actionsWord, linksWord } from '../words';
 import {
   actionRow,
@@ -218,6 +219,9 @@ function action(key: string, go: Go, tell: Tell): PanelView | null {
     tell(tr('Действие удалено'), undo);
   });
   const goals = goalGroup(go, () => now().dirs);
+  const habit = habitPart(() => key);
+  habit.el.classList.add('group');
+  habit.el.style.setProperty('--c', HUES[first.home]);
   return {
     el: [
       h(
@@ -227,10 +231,11 @@ function action(key: string, go: Go, tell: Tell): PanelView | null {
         remove,
       ),
       headOf(sphere, title, sum),
+      habit.el,
       group(tr('На что влияет'), dirs.el),
       goals.el,
     ],
-    refresh: () => [title, dirs, sum, goals].forEach((x) => x.refresh()),
+    refresh: () => [title, dirs, sum, habit, goals].forEach((x) => x.refresh()),
   };
 }
 

@@ -25,7 +25,8 @@
       "claude/ritm-ios-workout-polish": false,
       "claude/ritm-ios-session-resilience": false,
       "claude/ritm-web-login": false,
-      "goals-map": false
+      "goals-map": false,
+      "goals-habits": false
     }
   },
   "framework": "vite",

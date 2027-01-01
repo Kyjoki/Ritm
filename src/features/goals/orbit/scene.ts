@@ -3,6 +3,7 @@ import { DIR_ICONS, HUES, iconFor } from '../palette';
 import { NAME_MAX, S, SIDE, actionList, addAction, dirName, id, tr } from '../model';
 import { h, icon, later, pick, signal, svg } from '../dom';
 import { goalsLayout, graphLayout, tableLayout, type Cap, type Layout, type Point } from './layout';
+import { isDoneToday } from '../habits';
 import { createCamera, type Free } from './camera';
 import { createSky } from './sky';
 import { createLines, type Mode, type Model } from './lines';
@@ -173,9 +174,21 @@ export function createScene({ stage, free, isSmall, onSelect }: SceneOptions) {
       const tile = pick(el, '.tile-name');
       tile.textContent = text;
       tile.lang = /[а-яё]/i.test(text) ? 'ru' : 'en'; // for hyphens
+    });
+    marks();
+  }
+  /** Actions whose habit is done today glow a little. */
+  function marks() {
+    eachSlot((el, d, s) => {
+      const text = S.acts[d][s]?.n ?? '',
+        done = !!text && isDoneToday(id(text));
+      el.classList.toggle('is-done', done);
       el.setAttribute(
         'aria-label',
-        text ? `${text}, ${dirName(d)}` : `${tr('Новое действие')}: ${dirName(d)}`,
+        [
+          ...(text ? [text, dirName(d)] : [`${tr('Новое действие')}: ${dirName(d)}`]),
+          ...(done ? [tr('Сделано сегодня')] : []),
+        ].join(', '),
       );
     });
   }
@@ -426,6 +439,7 @@ export function createScene({ stage, free, isSmall, onSelect }: SceneOptions) {
   signal().addEventListener('abort', () => clearTimeout(timer));
 
   return {
+    marks,
     setMode(next: Mode) {
       if (next === mode && started) return;
       const same = started && isSpace(mode) && isSpace(next);

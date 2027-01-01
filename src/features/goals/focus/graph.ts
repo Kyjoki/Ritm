@@ -2,6 +2,7 @@
 import { ICONS } from '../icons';
 import { dirIcon, hue, iconFor } from '../palette';
 import { tr } from '../model';
+import { isDoneToday } from '../habits';
 import { h, icon, observeSize, reducedMotion, signal, svg, targetOf } from '../dom';
 import {
   buildWeb,
@@ -188,6 +189,7 @@ export function createGraph({ onFocus, openEditor }: GraphOptions) {
       else nodeLayer.append(g);
       nodeEls.set(node.key, { g, sign });
     }
+    marks();
     linkLayer.replaceChildren();
     linkEls.clear();
     for (const link of web.links) {
@@ -196,6 +198,14 @@ export function createGraph({ onFocus, openEditor }: GraphOptions) {
         flow = svg('path', { class: 'flow', style: attrs.style, pathLength: 100 });
       linkLayer.append(path, flow);
       linkEls.set(`${link.a}>${link.b}`, { link, path, flow });
+    }
+  }
+  function marks() {
+    for (const [key, { g }] of nodeEls) {
+      const done = key[0] === 'a' && isDoneToday(key.slice(2));
+      g.classList.toggle('is-done', done);
+      const name = nodeOf(key)?.name ?? '';
+      g.setAttribute('aria-label', done ? `${name}, ${tr('Сделано сегодня')}` : name);
     }
   }
   function paint() {
@@ -404,6 +414,7 @@ export function createGraph({ onFocus, openEditor }: GraphOptions) {
   });
   return {
     el,
+    marks,
     select,
     enter,
     sync() {

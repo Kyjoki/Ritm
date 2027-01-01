@@ -1,11 +1,13 @@
 // Puts one of the two looks on the page and swaps them in place.
 import { getLanguage } from '../../lib/i18n';
 import { onChange } from './model';
+import { onHabits } from './habits';
 import { h, reducedMotion, startLook } from './dom';
 import type { Look, LookHost, LookName, Place } from './look';
 import { mountFocus } from './focus';
 import { mountOrbit } from './orbit';
 import baseCss from './base.css?inline';
+import habitCss from './habit.css?inline';
 import focusCss from './focus/style.css?inline';
 import focusMapCss from './focus/map.css?inline';
 import focusModesCss from './focus/map-modes.css?inline';
@@ -20,8 +22,16 @@ const PLACE_KEY = 'ritm.goals.place.v1';
 const LEAVE_MS = 150;
 const ENTER_MS = 320;
 const CSS_OF: Record<LookName, string> = {
-  focus: [focusCss, focusMapCss, focusModesCss, focusGraphCss, focusListsCss, baseCss].join('\n'),
-  orbit: [orbitCss, orbitSceneCss, orbitPanelCss, baseCss].join('\n'),
+  focus: [
+    focusCss,
+    focusMapCss,
+    focusModesCss,
+    focusGraphCss,
+    focusListsCss,
+    habitCss,
+    baseCss,
+  ].join('\n'),
+  orbit: [orbitCss, orbitSceneCss, orbitPanelCss, habitCss, baseCss].join('\n'),
 };
 const MOUNT: Record<LookName, (host: LookHost) => Look> = { focus: mountFocus, orbit: mountOrbit };
 
@@ -112,6 +122,7 @@ export function mountGoals(element: HTMLElement, host: GoalsHost): GoalsView {
   }
   show();
   const unsubscribe = onChange(() => look?.sync());
+  const stopMarks = onHabits(() => look?.marks());
   return {
     setTheme(next) {
       theme = next;
@@ -122,6 +133,7 @@ export function mountGoals(element: HTMLElement, host: GoalsHost): GoalsView {
     destroy() {
       window.clearTimeout(leaving);
       unsubscribe();
+      stopMarks();
       stop();
       look = null;
       root.replaceChildren();

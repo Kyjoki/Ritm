@@ -635,3 +635,16 @@
     background: linear-gradient(var(--bg) 74%, transparent);
   }
 }
+/* ---- the habit of this action is done today ---- */
+.act.is-done .orb {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--c) 82%, #fff),
+    0 0 20px color-mix(in srgb, var(--c) 78%, transparent);
+}
+.act.is-done .tile {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--c) 66%, var(--tile-base)),
+    color-mix(in srgb, var(--c) 36%, var(--tile-base)) 78%
+  );
+}

@@ -483,3 +483,10 @@
     color-mix(in srgb, var(--c) 18%, transparent) 0
   );
 }
+/* The habit of this action is done today. */
+.sq.is-done {
+  border-color: color-mix(in srgb, var(--c) 64%, transparent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 30%, transparent), transparent 78%),
+    color-mix(in srgb, var(--panel) 88%, transparent);
+}

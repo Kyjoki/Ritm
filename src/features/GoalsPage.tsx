@@ -2,17 +2,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LoaderCircle, RefreshCw } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import { isLoaded, loadGoals, watchGoals } from './goals/store';
+import { setToday, watchHabits } from './goals/habits';
 import { mountGoals, type GoalsView } from './goals/mount';
 import '../styles/goals.css';
 
 interface GoalsPageProps {
   theme: 'light' | 'dark';
+  today: string;
   onToggleTheme: (trigger: Element) => void;
   onNotify: (message: string, error?: boolean, undo?: () => Promise<void>) => void;
 }
 
 /** The section draws itself: React only owns its frame, the theme and the messages. */
-export function GoalsPage({ theme, onToggleTheme, onNotify }: GoalsPageProps) {
+export function GoalsPage({ theme, today, onToggleTheme, onNotify }: GoalsPageProps) {
   const { language, t: tr } = useI18n();
   const [ready, setReady] = useState(isLoaded);
   const [error, setError] = useState('');
@@ -59,6 +61,8 @@ export function GoalsPage({ theme, onToggleTheme, onNotify }: GoalsPageProps) {
     };
   }, [ready, language, tr]);
   useLayoutEffect(() => view.current?.setTheme(theme), [theme]);
+  useLayoutEffect(() => setToday(today), [today]);
+  useEffect(() => watchHabits((message) => latest.current.onNotify(message, true)), []);
 
   if (ready) return <div className="goals-host" ref={host} />;
   return (

@@ -231,5 +231,9 @@ export function mountFocus(host: LookHost): Look {
       goals.sync();
       wishes.sync();
     },
+    marks() {
+      table.marks();
+      graph.marks();
+    },
   };
 }

@@ -1064,6 +1064,7 @@ export default function App() {
             {(page === 'goals' || visitedPages.current.has('goals')) && (
               <MotionPage name="goals">
                 <GoalsPage
+                  today={today}
                   theme={resolvedTheme}
                   onToggleTheme={(trigger) => void themeToggle(trigger)}
                   onNotify={notify}

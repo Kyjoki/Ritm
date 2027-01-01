@@ -19,7 +19,15 @@ export interface Action {
   dirs: number[];
 }
 
-export const S: GoalsMap = { core: null, dirs: [], acts: [], also: {}, goals: [], wishes: [] };
+export const S: GoalsMap & { links: Record<string, string> } = {
+  core: null,
+  dirs: [],
+  acts: [],
+  also: {},
+  links: {},
+  goals: [],
+  wishes: [],
+};
 
 export const tr = (source: string, values?: Record<string, string | number>): string =>
   translate(getLanguage(), source, values);
@@ -52,10 +60,24 @@ export function hasRoom(list: keyof typeof LIST_MAX): boolean {
 }
 /** Show a document that came from the server. */
 export function replaceMap(map: GoalsMap): void {
-  Object.assign(S, map);
+  Object.assign(S, map, { links: map.links ?? {} });
   emit();
 }
 const linksOf = (key: string): number[] => (Object.hasOwn(S.also, key) ? S.also[key] : []);
+/** Id of the habit that stands behind an action. */
+export const habitLink = (key: string): string | undefined =>
+  Object.hasOwn(S.links, key) ? S.links[key] : undefined;
+/** For use inside save(): a link that is already there stays. */
+function giveHabit(key: string, habit: string | undefined): void {
+  if (habit && !habitLink(key)) S.links = { ...S.links, [key]: habit };
+}
+export function linkHabit(key: string, habit: string | null): void {
+  if (!findAction(key) || habitLink(key) === (habit ?? undefined)) return;
+  save(() => {
+    const { [key]: _old, ...rest } = S.links;
+    S.links = habit ? { ...rest, [key]: habit } : rest;
+  });
+}
 
 export function save(change: () => void): void {
   change();
@@ -63,6 +85,7 @@ export function save(change: () => void): void {
   S.also = Object.fromEntries(
     Object.entries(S.also).filter(([key, dirs]) => dirs.length > 0 && alive.has(key)),
   );
+  S.links = Object.fromEntries(Object.entries(S.links).filter(([key]) => alive.has(key)));
   persist({ ...S });
   emit();
 }
@@ -107,7 +130,10 @@ export function setSquare(d: number, s: number, value: string): boolean {
   if (value && id(value) !== (old ? id(old.n) : '') && isIn(d, id(value))) return false;
   save(() => {
     const links = old && value ? linksOf(id(old.n)) : [];
+    const habit = old && value ? habitLink(id(old.n)) : undefined;
     S.acts = withSquare(d, s, value);
+    // A new name of the action takes the habit along, unless the old action still stands elsewhere.
+    if (old && !findAction(id(old.n))) giveHabit(id(value), habit);
     if (links.length)
       S.also = { ...S.also, [id(value)]: [...new Set([...linksOf(id(value)), ...links])] };
   });
@@ -117,13 +143,15 @@ export function setSquare(d: number, s: number, value: string): boolean {
 export function clearSquare(d: number, s: number): () => void {
   const old = S.acts[d][s];
   const key = id(old?.n ?? '');
-  const links = linksOf(key);
+  const links = linksOf(key),
+    habit = habitLink(key);
   setSquare(d, s, '');
   return () =>
     save(() => {
       if (!old) return;
       if (!S.acts[d][s] && !isIn(d, key)) S.acts = withSquare(d, s, old.n);
       S.also = { ...S.also, [key]: [...new Set([...linksOf(key), ...links])] };
+      giveHabit(key, habit);
     });
 }
 export const addAction = (d: number, s: number, name: string): boolean =>
@@ -142,13 +170,15 @@ export function renameAction(key: string, name: string): string {
       return row.map((a) => (a && id(a.n) === key ? (taken ? null : { n: text }) : a));
     });
     S.also = { ...S.also, [next]: links };
+    giveHabit(next, habitLink(key));
   });
   return next;
 }
 /** Removes every copy of the action and returns the way back. */
 export function removeAction(key: string): () => void {
   const before = S.acts;
-  const links = linksOf(key);
+  const links = linksOf(key),
+    habit = habitLink(key);
   save(() => {
     S.acts = S.acts.map((row) => row.map((a) => (a && id(a.n) === key ? null : a)));
   });
@@ -162,6 +192,7 @@ export function removeAction(key: string): () => void {
         });
       });
       S.also = { ...S.also, [key]: [...new Set([...linksOf(key), ...links])] };
+      giveHabit(key, habit);
     });
 }
 /** A link can be a copy of the action in another block or a plain "also affects". Both switch off here. */

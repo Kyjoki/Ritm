@@ -21,6 +21,8 @@ export interface LookHost {
 export interface Look {
   /** Data changed. */
   sync: () => void;
+  /** Marks of the habits changed. */
+  marks: () => void;
   /** The theme changed. */
   repaint?: () => void;
 }
