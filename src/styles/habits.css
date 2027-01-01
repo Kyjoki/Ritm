@@ -1264,6 +1264,15 @@
   }
 }
 @media (max-width: 760px) {
+  /* On a phone the habits come first and the statistics follow them. */
+  .habits-page {
+    display: flex;
+    flex-direction: column;
+  }
+  .hb-top {
+    order: 1;
+    margin: 24px 0 0;
+  }
   .hb-grid {
     grid-template-columns: minmax(0, 1fr);
   }

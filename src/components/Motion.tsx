@@ -182,14 +182,6 @@ export function MotionBar({
   );
 }
 
-export function MotionRing({ value, children }: { value: number; children: ReactNode }) {
-  const shown = useMotionNumber(value);
-  return (
-    <div className="progress-ring" style={{ '--progress': `${shown}deg` } as CSSProperties}>
-      {children}
-    </div>
-  );
-}
 export function MotionArc({ value }: { value: number }) {
   const shown = useMotionNumber(value);
   return (
@@ -199,57 +191,6 @@ export function MotionArc({ value }: { value: number }) {
       className="habits-gauge-fill"
       strokeDasharray={`${shown} 100`}
     />
-  );
-}
-
-export function MotionLine({ values }: { values: number[] }) {
-  const shown = useMotionValues(values, true, false);
-  const line = useRef<SVGPolylineElement>(null);
-  const area = useRef<SVGPolygonElement>(null);
-  const introduced = useRef(false);
-  useEffect(() => {
-    if (introduced.current || reduced()) return;
-    introduced.current = true;
-    const draw = line.current?.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-      duration: duration(motion.chart),
-      easing: motion.ease,
-    });
-    const fill = area.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: duration(400),
-      delay: duration(480),
-      fill: 'backwards',
-      easing: motion.ease,
-    });
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const cancel = () => {
-      draw?.cancel();
-      fill?.cancel();
-    };
-    const onPreference = () => {
-      if (preference.matches) cancel();
-    };
-    const onVisibility = () => {
-      if (document.hidden) cancel();
-    };
-    preference.addEventListener('change', onPreference);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      cancel();
-      preference.removeEventListener('change', onPreference);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
-  const points = shown
-    .map((amount, index) => `${(index * 300) / Math.max(1, shown.length - 1)},${66 - amount * 49}`)
-    .join(' ');
-  return (
-    <svg viewBox="0 0 300 76" preserveAspectRatio="none" className="motion-line">
-      <line x1="0" y1="71" x2="300" y2="71" />
-      <line x1="0" y1="45" x2="300" y2="45" />
-      <line x1="0" y1="19" x2="300" y2="19" />
-      <polygon ref={area} points={`0,72 ${points} 300,72`} />
-      <polyline ref={line} pathLength="1" strokeDasharray="1" points={points} />
-    </svg>
   );
 }
 
@@ -266,10 +207,10 @@ export function MotionPage({ name, children }: { name: string; children: ReactNo
     visited.current = true;
     root.dataset.active = 'true';
     const stages = [
-      '.page-heading, .cal-toolbar',
-      '.overview-grid > .panel, .habits-analytics-top, .finance-hero, .finance-summary-tile',
-      '.day-work-grid > .panel, .habits-analytics-graphs, .finance-chart-card, .assistant-history, .assistant-chat, .settings-card',
-      '.dashboard-habits, .dashboard-bottom, .finance-records, .habits-list-heading',
+      '.page-heading, .today-head, .cal-toolbar',
+      '.today-main, .habits-analytics-top, .finance-hero, .finance-summary-tile',
+      '.today-card, .habits-analytics-graphs, .finance-chart-card, .assistant-history, .assistant-chat, .settings-card',
+      '.finance-records, .habits-list-heading',
     ];
     const reveal = (returning = false, scope: Element = root) => {
       stages.forEach((selector, stage) => {
@@ -573,7 +514,7 @@ export function MotionControls() {
     const shell = anchor.current?.closest<HTMLElement>('.app-shell');
     if (!shell) return;
     const selector =
-      '.sidebar-nav, .mobile-nav, .cal-segment, .habits-segmented, .finance-views, .dashboard-task-days, .assistant-mode-switch';
+      '.sidebar-nav, .mobile-nav, .cal-segment, .habits-segmented, .finance-views, .assistant-mode-switch';
     let frame = 0;
     const pending = new Set<HTMLElement>();
     const observed = new Set<HTMLElement>();

@@ -1,5 +1,9 @@
 export const goalsEnglish: Record<string, string> = {
   Привычка: 'Habit',
+  Срок: 'Deadline',
+  'Добавить срок': 'Add a deadline',
+  'Убрать срок': 'Remove the deadline',
+  'срок прошёл': 'deadline passed',
   'Связать с привычкой': 'Link a habit',
   'Убрать связь с привычкой': 'Unlink the habit',
   'Создать «{name}»': 'Create “{name}”',

@@ -18,6 +18,7 @@ import {
   wishToGoal,
 } from '../model';
 import { activeElement, h, icon, pick } from '../dom';
+import { duePart, dueText } from '../due-part';
 import {
   actionRow,
   addField,
@@ -59,6 +60,7 @@ function goalDetails(key: string, go: Go, tell: Tell, renamed: (next: string) =>
     (d) => now().d === d,
     (d) => setGoal(now(), { d }),
   );
+  const due = duePart(now);
   const progress = h('input', {
     type: 'range',
     class: 'progress',
@@ -78,6 +80,7 @@ function goalDetails(key: string, go: Go, tell: Tell, renamed: (next: string) =>
   const refresh = () => {
     title.refresh();
     dirs.refresh();
+    due.refresh();
     if (activeElement() !== progress || !progress.matches(':active'))
       progress.value = String(now().p);
     const helpers = actionList().filter((a) => a.dirs.includes(now().d));
@@ -99,6 +102,7 @@ function goalDetails(key: string, go: Go, tell: Tell, renamed: (next: string) =>
         { class: 'details-in' },
         title.el,
         progress,
+        due.el,
         dirs.el,
         h('div', { class: 'details-head' }, feeds, remove),
         rows,
@@ -150,7 +154,9 @@ export function goalsView({
         mark.style.setProperty('--c', HUES[g.d]);
         setIcon(mark, DIR_ICONS[g.d]);
         pick(el, '.row-name').textContent = g.n;
-        pick(el, '.goal-row small').textContent = dirName(g.d);
+        pick(el, '.goal-row small').textContent = [dirName(g.d), g.due && dueText(g.due)]
+          .filter(Boolean)
+          .join(' · ');
         pick(el, '.goal-num').textContent = `${g.p}%`;
         el.style.setProperty('--p', String(g.p / 100));
         const isOpen = open === g.key,

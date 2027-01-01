@@ -29,6 +29,7 @@ import {
 } from '../dom';
 import type { LookHost } from '../look';
 import type { Target } from './editor';
+import { duePart } from '../due-part';
 import { flipList, play } from './ui';
 
 const MAX_ACTIONS = 5;
@@ -197,10 +198,12 @@ export function createGoals({ openDirection, openEditor }: GoalsOptions) {
     line.form.style.setProperty('--c', hue(chosen));
     line.input.placeholder = `${tr('Новая цель')}: ${dirName(chosen)}`;
   }
+  const dues = new WeakMap<HTMLElement, () => void>();
   const goalIn = (li: HTMLElement) => S.goals.find((g) => id(g.n) === li.dataset.key);
   function row(goal: GoalItem) {
     const now = () => goalIn(li) ?? goal;
     const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: goal.p });
+    const due = duePart(now);
     const title = textField(
       'goal-title',
       () => now().n,
@@ -234,7 +237,9 @@ export function createGoals({ openDirection, openEditor }: GoalsOptions) {
         h('span'),
         icon('next'),
       ),
+      due.el,
     );
+    dues.set(li, due.refresh);
     range.oninput = () => showProgress(li, range.valueAsNumber);
     range.onchange = () => setGoal(now(), { p: range.valueAsNumber });
     return li;
@@ -253,6 +258,7 @@ export function createGoals({ openDirection, openEditor }: GoalsOptions) {
       .map((a) => a.name);
     acts.hidden = !names.length;
     pick(acts, 'span').textContent = names.join('  ·  ');
+    dues.get(li)?.();
     setProgress(li, goal.p);
   }
   function setProgress(li: HTMLElement, value: number) {
@@ -270,7 +276,7 @@ export function createGoals({ openDirection, openEditor }: GoalsOptions) {
     syncPicks();
     empty.hidden = S.goals.length > 0;
     // Progress alone never rebuilds a row, so dragging stays smooth and entrances do not replay.
-    const next = JSON.stringify([S.goals.map((g) => [g.n, g.d]), S.acts, S.also, S.dirs]);
+    const next = JSON.stringify([S.goals.map((g) => [g.n, g.d, g.due]), S.acts, S.also, S.dirs]);
     if (next !== drawn) {
       drawn = next;
       flipList(list, () => reconcile(list, S.goals, (g) => id(g.n), row, fillRow));

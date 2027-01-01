@@ -54,6 +54,8 @@ function withTap(habit: Habit, tap: Taps): Habit {
   };
 }
 export const habitChoices = (): Habit[] => (confirmed ?? []).filter((habit) => !habit.archived);
+/** All habits as the owner sees them, archived ones included. */
+export const currentHabits = (): Habit[] => (confirmed ?? []).map(withTaps);
 /** The habit of an action; undefined also when that habit has been deleted. */
 export function habitOf(action: string): Habit | undefined {
   const link = habitLink(action);
@@ -104,7 +106,15 @@ const announce = () =>
 /** One tap adds a step for today; a tap on a finished day takes the last step back. */
 export function tapHabit(action: string): void {
   const habit = habitOf(action);
-  if (!habit || !habitCanMarkOn(habit, today, today)) return;
+  if (habit) tap(habit);
+}
+/** The same tap for a habit that no action of the map stands for. */
+export function tapHabitById(habitId: string): void {
+  const habit = currentHabits().find((item) => item.id === habitId);
+  if (habit) tap(habit);
+}
+function tap(habit: Habit): void {
+  if (!habitCanMarkOn(habit, today, today)) return;
   const step = doneOn(habit, today) ? -habitStep(habit) : habitStep(habit);
   const now = habitProgress(habit, today);
   addTaps({ habit: habit.id, day: today, delta: clampTo(habit, now + step) - now });

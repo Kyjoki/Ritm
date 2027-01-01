@@ -233,6 +233,10 @@ export function setGoal(goal: GoalItem, patch: Partial<GoalItem>): void {
   if (patch.n !== undefined && id(patch.n) !== id(goal.n) && hasGoal(patch.n)) return;
   save(() => (S.goals = S.goals.map((g) => (id(g.n) === id(goal.n) ? { ...g, ...patch } : g))));
 }
+/** null takes the deadline away. */
+export const setDue = (goal: GoalItem, due: string | null): void => {
+  if ((goal.due ?? null) !== due) setGoal(goal, { due });
+};
 export function removeGoal(goal: GoalItem): () => void {
   const at = S.goals.findIndex((g) => id(g.n) === id(goal.n));
   const old = S.goals[at];

@@ -4,7 +4,7 @@
   "short_name": "Ritm",
   "description": "Задачи, календарь и ИИ-помощник в твоём темпе.",
   "lang": "ru",
-  "start_url": "/#calendar",
+  "start_url": "/#day",
   "scope": "/",
   "display": "standalone",
   "background_color": "#191523",

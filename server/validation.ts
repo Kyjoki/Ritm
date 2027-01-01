@@ -108,7 +108,16 @@ export const goalsMapSchema = z
       .refine((value) => Object.keys(value).length <= GOALS_SIDE * GOALS_SIDE)
       .optional(),
     goals: z
-      .array(z.object({ n: goalsText, d: direction, p: z.number().int().min(0).max(100) }).strict())
+      .array(
+        z
+          .object({
+            n: goalsText,
+            d: direction,
+            p: z.number().int().min(0).max(100),
+            due: dateValue.nullable().optional(),
+          })
+          .strict(),
+      )
       .max(100)
       .refine((goals) => uniqueTexts(goals.map((goal) => goal.n))),
     wishes: z.array(goalsText).max(200).refine(uniqueTexts),

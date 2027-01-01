@@ -11,5 +11,7 @@ export const actionsWord = (n: number): string =>
   plural(n, ['действие', 'действия', 'действий'], ['action', 'actions']);
 export const streakWord = (n: number): string =>
   `${n} ${plural(n, ['день подряд', 'дня подряд', 'дней подряд'], ['day in a row', 'days in a row'])}`;
+export const dayWord = (n: number): string =>
+  `${n} ${plural(n, ['день', 'дня', 'дней'], ['day', 'days'])}`;
 export const linksWord = (n: number): string =>
   plural(n, ['связь', 'связи', 'связей'], ['link', 'links']);

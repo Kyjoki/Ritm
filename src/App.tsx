@@ -1,4 +1,13 @@
-import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Activity,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { flushSync } from 'react-dom';
 import {
   CalendarDays,
@@ -35,14 +44,25 @@ import { useI18n, getLanguage, translate } from './lib/i18n';
 import { dateInZone, minutesInZone } from './lib/date';
 import { revealTheme } from './lib/theme-reveal';
 import { addDays, getDayOccurrences, isTimedOccurrence } from './features/calendar-utils';
-import { CalendarPage } from './features/CalendarPage';
-import { SettingsPage } from './features/SettingsPage';
-import { AssistantPage } from './features/AssistantPage';
+// Sections load apart, their styles do not: one sheet keeps the order of the cascade.
+import './styles/calendar-colors.css';
+import './styles/calendar-settings.css';
+import './styles/settings-motion.css';
+import './styles/idea-review.css';
+import './styles/assistant.css';
 import { DashboardPage } from './components/DashboardPage';
-import { FinancePage } from './features/FinancePage';
-import { HabitsPage } from './features/HabitsPage';
-import { GoalsPage } from './features/GoalsPage';
-import { WorkoutsPage } from './features/WorkoutsPage';
+import './styles/finance.css';
+import './styles/habits.css';
+import './styles/habits-drawer.css';
+import './styles/goals.css';
+import './styles/workouts.css';
+import './styles/workouts-program.css';
+import './styles/workouts-run.css';
+import './styles/workouts-modals.css';
+import './styles/workouts-phone.css';
+import { lazySection } from './lib/lazy-section';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { placeOnGoal } from './features/goals/place';
 import { TaskDialog } from './components/TaskDialog';
 import { LoginPage } from './features/LoginPage';
 import { GoogleEventDialog } from './components/GoogleEventDialog';
@@ -59,6 +79,39 @@ import {
   canEditGoogleEvent,
   googleEventDraft,
 } from './features/google-occurrences';
+
+const CalendarPage = lazySection(() =>
+  import('./features/CalendarPage').then((module) => module.CalendarPage),
+);
+const SettingsPage = lazySection(() =>
+  import('./features/SettingsPage').then((module) => module.SettingsPage),
+);
+const AssistantPage = lazySection(() =>
+  import('./features/AssistantPage').then((module) => module.AssistantPage),
+);
+const FinancePage = lazySection(() =>
+  import('./features/FinancePage').then((module) => module.FinancePage),
+);
+const HabitsPage = lazySection(() =>
+  import('./features/HabitsPage').then((module) => module.HabitsPage),
+);
+const GoalsPage = lazySection(() =>
+  import('./features/GoalsPage').then((module) => module.GoalsPage),
+);
+const WorkoutsPage = lazySection(() =>
+  import('./features/WorkoutsPage').then((module) => module.WorkoutsPage),
+);
+const SECTIONS = [
+  CalendarPage,
+  SettingsPage,
+  AssistantPage,
+  FinancePage,
+  HabitsPage,
+  GoalsPage,
+  WorkoutsPage,
+];
+/** The first screen comes first; the rest of the code arrives while the owner looks at it. */
+const PRELOAD_DELAY_MS = 1500;
 
 const EMPTY_GOOGLE_EVENTS: GoogleCalendarEvent[] = [];
 
@@ -98,6 +151,24 @@ function currentPage(): Page {
   if (import.meta.env.DEV && hash === 'login-preview') return 'login-preview';
   return navigation.some((n) => n.id === hash) ? (hash as Page) : 'day';
 }
+function PageFrame({ name, children }: { name: Page; children: ReactNode }) {
+  return (
+    <MotionPage name={name}>
+      <ErrorBoundary>
+        <Suspense
+          fallback={
+            <div className="page-wait" role="status">
+              <LoaderCircle size={24} className="spinning" aria-hidden="true" />
+              <span className="visually-hidden">{translate(getLanguage(), 'Загружаем…')}</span>
+            </div>
+          }
+        >
+          {children}
+        </Suspense>
+      </ErrorBoundary>
+    </MotionPage>
+  );
+}
 type Toast = { message: string; error?: boolean; undo?: () => Promise<void>; id: number };
 export default function App() {
   const { language, t: tr, setLanguage } = useI18n();
@@ -123,6 +194,14 @@ export default function App() {
     window.addEventListener('resize', revealActive);
     return () => window.removeEventListener('resize', revealActive);
   }, [page, hasData]);
+  useEffect(() => {
+    if (!hasData) return;
+    const timer = window.setTimeout(() => {
+      // A section that failed to arrive is asked for again when it is opened.
+      for (const section of SECTIONS) section.preload().catch(() => undefined);
+    }, PRELOAD_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [hasData]);
   const pageRef = useRef(page);
   const visitedPages = useRef(new Set<Page>());
   const [pageVisit, setPageVisit] = useState<'first' | 'return'>('first');
@@ -637,6 +716,27 @@ export default function App() {
       });
     }
   };
+  const moveTask = async (task: Task, date: string) => {
+    if (busyIds.has(task.id)) return;
+    setBusyIds((old) => new Set(old).add(task.id));
+    try {
+      putTask(await api.updateTask(task.id, { date }));
+      notify(tr('Перенесено на завтра'), false, async () => {
+        putTask(await api.updateTask(task.id, { date: task.date }));
+        notify(tr('Действие отменено'));
+      });
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setBusyIds((old) => new Set([...old].filter((id) => id !== task.id)));
+    }
+  };
+  const refreshGoogle = () => {
+    failedTransfers.current.clear();
+    setMigrationError('');
+    setMigrationRevision((value) => value + 1);
+    google.refresh();
+  };
   const saveSettings = async (settings: Settings) => {
     const saved = await api.saveSettings(settings);
     setData((old) => (old ? { ...old, settings: saved } : old));
@@ -822,7 +922,7 @@ export default function App() {
         <div className="page-container" data-page={page} data-visit={pageVisit}>
           <Activity mode={page === 'day' ? 'visible' : 'hidden'}>
             {(page === 'day' || visitedPages.current.has('day')) && (
-              <MotionPage name="day">
+              <PageFrame name="day">
                 <DashboardPage
                   tasks={data.tasks}
                   googleEvents={google.result?.events ?? EMPTY_GOOGLE_EVENTS}
@@ -843,6 +943,15 @@ export default function App() {
                     migrationLoading ||
                     (google.status.status === 'connected' && !google.result && !google.error)
                   }
+                  googleIssue={
+                    google.status.status === 'reauth_required'
+                      ? 'reauth'
+                      : google.error || migrationError
+                        ? 'error'
+                        : null
+                  }
+                  onGoogleReconnect={() => google.connect()}
+                  onGoogleRetry={refreshGoogle}
                   onGoogleEdit={(event, date) => setGooglePreview({ id: event.id, date })}
                   onGoogleTaskToggle={toggleGoogleTask}
                   busyGoogleTaskIds={busyGoogleTaskIds}
@@ -888,13 +997,19 @@ export default function App() {
                   onAI={ai}
                   onCalendar={() => go('calendar')}
                   onHabits={() => go('habits')}
+                  onMove={(task, date) => void moveTask(task, date)}
+                  onGoal={(name) => {
+                    placeOnGoal(name);
+                    go('goals');
+                  }}
+                  onProblem={(message) => notify(message, true)}
                 />
-              </MotionPage>
+              </PageFrame>
             )}
           </Activity>
           <Activity mode={page === 'calendar' ? 'visible' : 'hidden'}>
             {(page === 'calendar' || visitedPages.current.has('calendar')) && (
-              <MotionPage name="calendar">
+              <PageFrame name="calendar">
                 <CalendarPage
                   tasks={calendarTasks}
                   today={today}
@@ -944,20 +1059,15 @@ export default function App() {
                   onEnableGoogleTasks={google.status.tasksEnabled ? undefined : google.connectTasks}
                   onGoogleCreate={(draft) => setGoogleDialog({ draft })}
                   onRangeChange={google.setRange}
-                  onGoogleRefresh={() => {
-                    failedTransfers.current.clear();
-                    setMigrationError('');
-                    setMigrationRevision((value) => value + 1);
-                    google.refresh();
-                  }}
+                  onGoogleRefresh={refreshGoogle}
                   onOpenSettings={() => go('settings')}
                 />
-              </MotionPage>
+              </PageFrame>
             )}
           </Activity>
           <Activity mode={page === 'assistant' ? 'visible' : 'hidden'}>
             {(page === 'assistant' || visitedPages.current.has('assistant')) && (
-              <MotionPage name="assistant">
+              <PageFrame name="assistant">
                 <AssistantPage
                   active={page === 'assistant'}
                   conversations={data.conversations}
@@ -1036,57 +1146,57 @@ export default function App() {
                   initialPrompt={prompt}
                   onPromptConsumed={() => setPrompt(undefined)}
                 />
-              </MotionPage>
+              </PageFrame>
             )}
           </Activity>
           <Activity mode={page === 'finance' ? 'visible' : 'hidden'}>
             {(page === 'finance' || visitedPages.current.has('finance')) && (
-              <MotionPage name="finance">
+              <PageFrame name="finance">
                 <FinancePage
                   active={page === 'finance'}
                   today={`${clock.getFullYear()}-${String(clock.getMonth() + 1).padStart(2, '0')}-${String(clock.getDate()).padStart(2, '0')}`}
                 />
-              </MotionPage>
+              </PageFrame>
             )}
           </Activity>
           <Activity mode={page === 'habits' ? 'visible' : 'hidden'}>
             {(page === 'habits' || visitedPages.current.has('habits')) && (
-              <MotionPage name="habits">
+              <PageFrame name="habits">
                 <HabitsPage
                   active={page === 'habits'}
                   timeZone={data.settings.timeZone}
                   today={today}
                 />
-              </MotionPage>
+              </PageFrame>
             )}
           </Activity>
           <Activity mode={page === 'goals' ? 'visible' : 'hidden'}>
             {(page === 'goals' || visitedPages.current.has('goals')) && (
-              <MotionPage name="goals">
+              <PageFrame name="goals">
                 <GoalsPage
                   today={today}
                   theme={resolvedTheme}
                   onToggleTheme={(trigger) => void themeToggle(trigger)}
                   onNotify={notify}
                 />
-              </MotionPage>
+              </PageFrame>
             )}
           </Activity>
           <Activity mode={page === 'workouts' ? 'visible' : 'hidden'}>
             {(page === 'workouts' || visitedPages.current.has('workouts')) && (
-              <MotionPage name="workouts">
+              <PageFrame name="workouts">
                 <WorkoutsPage
                   active={page === 'workouts'}
                   timeZone={data.settings.timeZone}
                   today={today}
                   onNotify={notify}
                 />
-              </MotionPage>
+              </PageFrame>
             )}
           </Activity>
           <Activity mode={page === 'settings' ? 'visible' : 'hidden'}>
             {(page === 'settings' || visitedPages.current.has('settings')) && (
-              <MotionPage name="settings">
+              <PageFrame name="settings">
                 <SettingsPage
                   active={page === 'settings'}
                   settings={data.settings}
@@ -1110,7 +1220,7 @@ export default function App() {
                   }}
                   onLogout={requiresLogin ? logout : undefined}
                 />
-              </MotionPage>
+              </PageFrame>
             )}
           </Activity>
         </div>

@@ -16,6 +16,7 @@ import { financeEnglish } from '../locales/finance';
 import { habitsEnglish } from '../locales/habits';
 import { goalsEnglish } from '../locales/goals';
 import { workoutsEnglish } from '../locales/workouts';
+import { todayEnglish } from '../locales/today';
 
 const LANGUAGE_KEY = 'ritm.language.v1';
 export function normalizeLanguage(value: unknown): Language {
@@ -43,6 +44,7 @@ const english: Record<string, string> = {
   ...habitsEnglish,
   ...workoutsEnglish,
   ...goalsEnglish,
+  ...todayEnglish,
 };
 export function translate(
   language: Language,

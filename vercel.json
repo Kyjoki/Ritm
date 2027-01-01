@@ -26,7 +26,8 @@
       "claude/ritm-ios-session-resilience": false,
       "claude/ritm-web-login": false,
       "goals-map": false,
-      "goals-habits": false
+      "goals-habits": false,
+      "today-screen": false
     }
   },
   "framework": "vite",

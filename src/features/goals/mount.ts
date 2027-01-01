@@ -3,11 +3,13 @@ import { getLanguage } from '../../lib/i18n';
 import { onChange } from './model';
 import { onHabits } from './habits';
 import { h, reducedMotion, startLook } from './dom';
-import type { Look, LookHost, LookName, Place } from './look';
+import type { Look, LookHost, LookName } from './look';
+import { getPlace, movePlace } from './place';
 import { mountFocus } from './focus';
 import { mountOrbit } from './orbit';
 import baseCss from './base.css?inline';
 import habitCss from './habit.css?inline';
+import dueCss from './due.css?inline';
 import focusCss from './focus/style.css?inline';
 import focusMapCss from './focus/map.css?inline';
 import focusModesCss from './focus/map-modes.css?inline';
@@ -18,7 +20,6 @@ import orbitSceneCss from './orbit/scene.css?inline';
 import orbitPanelCss from './orbit/panel.css?inline';
 
 type Theme = 'light' | 'dark';
-const PLACE_KEY = 'ritm.goals.place.v1';
 const LEAVE_MS = 150;
 const ENTER_MS = 320;
 const CSS_OF: Record<LookName, string> = {
@@ -29,37 +30,12 @@ const CSS_OF: Record<LookName, string> = {
     focusGraphCss,
     focusListsCss,
     habitCss,
+    dueCss,
     baseCss,
   ].join('\n'),
-  orbit: [orbitCss, orbitSceneCss, orbitPanelCss, habitCss, baseCss].join('\n'),
+  orbit: [orbitCss, orbitSceneCss, orbitPanelCss, habitCss, dueCss, baseCss].join('\n'),
 };
 const MOUNT: Record<LookName, (host: LookHost) => Look> = { focus: mountFocus, orbit: mountOrbit };
-
-/** Look and section survive a reload, what was in focus lives until then. */
-let place: Place = { look: 'focus', section: 'map', key: null, ...savedPlace() };
-
-function savedPlace(): Partial<Place> {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(PLACE_KEY) ?? '{}');
-    if (typeof saved !== 'object' || saved === null) return {};
-    const { look, section } = saved as Record<string, unknown>;
-    return {
-      ...(look === 'orbit' || look === 'focus' ? { look } : {}),
-      ...(section === 'graph' || section === 'map' || section === 'goals' || section === 'wishes'
-        ? { section }
-        : {}),
-    };
-  } catch {
-    return {}; // preferences are optional
-  }
-}
-function savePlace(): void {
-  try {
-    localStorage.setItem(PLACE_KEY, JSON.stringify({ look: place.look, section: place.section }));
-  } catch {
-    /* storage may be unavailable */
-  }
-}
 
 export interface GoalsView {
   setTheme: (theme: Theme) => void;
@@ -81,11 +57,8 @@ export function mountGoals(element: HTMLElement, host: GoalsHost): GoalsView {
   let leaving = 0;
   const lookHost: LookHost = {
     ...host,
-    place: () => place,
-    moved(patch) {
-      place = { ...place, ...patch };
-      savePlace();
-    },
+    place: getPlace,
+    moved: movePlace,
     switchLook(next) {
       if (leaving) return;
       frame.inert = true;
@@ -93,8 +66,7 @@ export function mountGoals(element: HTMLElement, host: GoalsHost): GoalsView {
       leaving = window.setTimeout(
         () => {
           leaving = 0;
-          place = { ...place, look: next };
-          savePlace();
+          movePlace({ look: next });
           show();
           frame.querySelector<HTMLElement>(`[data-look='${next}']`)?.focus({ preventScroll: true });
           if (!reducedMotion())
@@ -112,13 +84,13 @@ export function mountGoals(element: HTMLElement, host: GoalsHost): GoalsView {
     frame = h('div', {
       class: 'app',
       'data-theme': theme,
-      'data-look': place.look,
+      'data-look': getPlace().look,
       lang: getLanguage(),
     });
-    style.textContent = CSS_OF[place.look];
+    style.textContent = CSS_OF[getPlace().look];
     root.replaceChildren(style, frame);
     stop = startLook(frame);
-    look = MOUNT[place.look](lookHost);
+    look = MOUNT[getPlace().look](lookHost);
   }
   show();
   const unsubscribe = onChange(() => look?.sync());

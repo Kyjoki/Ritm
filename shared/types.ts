@@ -316,6 +316,8 @@ export interface GoalItem {
   n: string;
   d: number;
   p: number;
+  /** Day of the deadline; null when it was removed, missing when it was never set. */
+  due?: string | null;
 }
 /** The 9×9 map. The same text in several squares is one action. */
 export interface GoalsMap {

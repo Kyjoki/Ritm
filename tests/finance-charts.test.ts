@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { FinanceEntry } from '../shared/types.ts';
 import {
   abbreviate,
+  axisLabels,
   donutSegments,
   lineChartModel,
   monotonePath,
@@ -18,6 +19,12 @@ test('nice ticks cover the range with round steps and labels are abbreviated', (
   assert.equal(abbreviate(2_100_000), '2,1M');
   assert.equal(abbreviate(45_000), '45K');
   assert.equal(abbreviate(-900), '-900');
+});
+
+test('axis labels never repeat', () => {
+  assert.deepEqual(axisLabels([2_000_000, 2_020_000, 2_040_000]), ['2M', '2,02M', '2,04M']);
+  assert.deepEqual(axisLabels([45_000, 45_250, 45_500]), ['45K', '45,25K', '45,5K']);
+  assert.deepEqual(axisLabels([0, 50_000, 100_000]), ['0', '50K', '100K']);
 });
 
 test('monotone path needs two points and starts at the first one', () => {

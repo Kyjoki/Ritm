@@ -35,12 +35,24 @@ export function niceTicks(min: number, max: number, count: number): number[] {
   return ticks;
 }
 
-/** Short axis label: 1 200 000 becomes 1,2M, 45 000 becomes 45K. */
-export function abbreviate(value: number): string {
+/** Short axis label: 1 200 000 becomes 1,2M, 45 000 becomes 45K; `extra` adds decimals. */
+export function abbreviate(value: number, extra = 0): string {
   const abs = Math.abs(value);
-  if (abs >= 1e6) return `${String(round1(value / 1e6)).replace('.', ',')}M`;
-  if (abs >= 1e3) return `${Math.round(value / 1e3)}K`;
-  return String(Math.round(value));
+  const short = (amount: number, decimals: number) =>
+    String(Number(amount.toFixed(decimals + extra))).replace('.', ',');
+  if (abs >= 1e6) return `${short(value / 1e6, 1)}M`;
+  if (abs >= 1e3) return `${short(value / 1e3, 0)}K`;
+  return short(value, 0);
+}
+const MAX_EXTRA_DECIMALS = 4;
+/** Labels of an axis, with just enough decimals to name every tick exactly. */
+export function axisLabels(ticks: number[]): string[] {
+  const exact = ticks.map((tick) => abbreviate(tick, MAX_EXTRA_DECIMALS));
+  for (let extra = 0; extra < MAX_EXTRA_DECIMALS; extra++) {
+    const labels = ticks.map((tick) => abbreviate(tick, extra));
+    if (labels.every((label, index) => label === exact[index])) return labels;
+  }
+  return exact;
 }
 
 function limitTangents(tangent: number[], slope: number[]) {
@@ -128,6 +140,7 @@ export function lineChartModel(
   const max = Math.max(...values);
   const pad = (max - min) * 0.1 || Math.abs(max) * 0.05 || 1;
   const ticks = niceTicks(min - pad, max + pad, 3);
+  const tickLabels = axisLabels(ticks);
   const low = ticks[0];
   const high = ticks[ticks.length - 1];
   const count = points.length;
@@ -140,7 +153,7 @@ export function lineChartModel(
   return {
     line,
     area,
-    yTicks: ticks.map((tick) => ({ y: round1(y(tick)), label: abbreviate(tick) })),
+    yTicks: ticks.map((tick, index) => ({ y: round1(y(tick)), label: tickLabels[index] })),
     xLabels: labelIndexes.map((index) => ({
       x: round1(x(index)),
       date: points[index].date,
