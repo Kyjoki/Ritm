@@ -133,6 +133,20 @@ test('pg-mem: explicit migrations are repeatable and do not overwrite settings',
   );
 });
 
+test('pg-mem: goals persist across instances and an old copy never replaces a newer one', async (t) => {
+  const h = await fixture(t);
+  const second = new PostgresStore(h.pool, { now: h.now });
+  const empty = await h.store.goals();
+  assert.equal(empty.revision, 0);
+  const saved = await h.store.saveGoals({ ...empty.map, core: 'Example' }, 0);
+  assert.equal(saved.revision, 1);
+  assert.deepEqual(await second.goals(), saved);
+  await assert.rejects(
+    () => second.saveGoals(empty.map, 0),
+    (error) => error instanceof AppError && error.code === 'GOALS_CONFLICT',
+  );
+  assert.equal((await h.store.goals()).map.core, 'Example');
+});
 test('pg-mem: habits persist across repository instances and reject stale updates', async (t) => {
   const h = await fixture(t);
   const created = await h.store.createHabit({ title: 'Вода' });

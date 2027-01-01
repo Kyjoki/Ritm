@@ -14,6 +14,7 @@ import { settingsAssistantEnglish } from '../locales/settings-assistant';
 import { calendarEnglish } from '../locales/calendar';
 import { financeEnglish } from '../locales/finance';
 import { habitsEnglish } from '../locales/habits';
+import { goalsEnglish } from '../locales/goals';
 import { workoutsEnglish } from '../locales/workouts';
 
 const LANGUAGE_KEY = 'ritm.language.v1';
@@ -41,6 +42,7 @@ const english: Record<string, string> = {
   ...financeEnglish,
   ...habitsEnglish,
   ...workoutsEnglish,
+  ...goalsEnglish,
 };
 export function translate(
   language: Language,

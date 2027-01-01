@@ -14,6 +14,8 @@ import type {
   GoogleTransferResult,
   FinanceEntry,
   FinanceEntryInput,
+  GoalsMap,
+  GoalsSnapshot,
   Habit,
   HabitInput,
   WorkoutDoc,
@@ -54,6 +56,7 @@ import {
   updateHabitDefinition,
   updateHabitProgress,
 } from './habits.ts';
+import { emptyGoalsSnapshot, nextGoalsSnapshot } from './goals.ts';
 import { localDate } from './store.ts';
 import type { SessionMeta, SessionRecord } from './runtime-state.ts';
 import { WORKOUT_TABLES, assertWorkoutDelete, assertWorkoutPut } from './workouts.ts';
@@ -229,6 +232,23 @@ export class PostgresStore implements WorkspaceRepository, RuntimeStateRepositor
         const bDate = 'date' in b ? b.date : b.asOf;
         return bDate.localeCompare(aDate) || b.createdAt.localeCompare(a.createdAt);
       });
+  }
+  private async readGoals(client: Connection): Promise<GoalsSnapshot> {
+    const result = await client.query("SELECT json FROM ritm_config WHERE key = 'goals'");
+    return result.rows[0] ? decoded<GoalsSnapshot>(result.rows[0].json) : emptyGoalsSnapshot();
+  }
+  async goals(): Promise<GoalsSnapshot> {
+    return this.readGoals(this.pool);
+  }
+  async saveGoals(map: GoalsMap, expectedRevision: number): Promise<GoalsSnapshot> {
+    return this.transaction(async (client) => {
+      const next = nextGoalsSnapshot(await this.readGoals(client), map, expectedRevision);
+      await client.query(
+        "INSERT INTO ritm_config(key,json) VALUES('goals',$1::jsonb) ON CONFLICT(key) DO UPDATE SET json=EXCLUDED.json",
+        [JSON.stringify(next)],
+      );
+      return next;
+    });
   }
   private async listHabits(client: Connection): Promise<Habit[]> {
     const result = await client.query("SELECT json FROM ritm_config WHERE key = 'habits'");

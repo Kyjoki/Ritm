@@ -320,7 +320,7 @@ export function RunView({
   custom: Exercise[];
   actions: RunActions;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const item = session.items[Math.min(cur, session.items.length - 1)];
   const firstOpen = item.sets.find((set) => !set.done) ?? item.sets.at(-1)!;
   const [picked, setPicked] = useState<Selection | null>(null);
@@ -354,7 +354,7 @@ export function RunView({
               <>
                 <span>·</span>
                 <button type="button" className="wk-quick" onClick={actions.onCancel}>
-                  {t('Отменить')}
+                  {language === 'en' ? 'Cancel' : t('Отменить')}
                 </button>
               </>
             ) : null}

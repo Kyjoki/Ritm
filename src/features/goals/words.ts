@@ -1,0 +1,13 @@
+import { getLanguage } from '../../lib/i18n';
+
+type Forms = [one: string, few: string, many: string];
+/** Word form for a number: 1 действие, 2 действия, 5 действий. */
+function plural(n: number, ru: Forms, en: [string, string]): string {
+  if (getLanguage() === 'en') return en[n === 1 ? 0 : 1];
+  const rule = new Intl.PluralRules('ru').select(n);
+  return ru[rule === 'one' ? 0 : rule === 'few' ? 1 : 2];
+}
+export const actionsWord = (n: number): string =>
+  plural(n, ['действие', 'действия', 'действий'], ['action', 'actions']);
+export const linksWord = (n: number): string =>
+  plural(n, ['связь', 'связи', 'связей'], ['link', 'links']);

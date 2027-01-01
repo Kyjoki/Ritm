@@ -15,6 +15,8 @@ import type {
   GoogleTransferResult,
   FinanceEntry,
   FinanceEntryInput,
+  GoalsMap,
+  GoalsSnapshot,
   Habit,
   HabitInput,
   WorkoutDoc,
@@ -50,6 +52,7 @@ import {
   updateHabitDefinition,
   updateHabitProgress,
 } from './habits.ts';
+import { emptyGoalsSnapshot, nextGoalsSnapshot } from './goals.ts';
 
 export const defaultSettings: Settings = {
   displayName: 'Максим',
@@ -204,6 +207,17 @@ export class Store {
         'INSERT INTO config(key,json) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET json=excluded.json',
       )
       .run(key, JSON.stringify(value));
+  }
+  goals(): GoalsSnapshot {
+    const row = this.db.prepare("SELECT json FROM config WHERE key='goals'").get();
+    return row ? (JSON.parse(String(row.json)) as GoalsSnapshot) : emptyGoalsSnapshot();
+  }
+  saveGoals(map: GoalsMap, expectedRevision: number): GoalsSnapshot {
+    return this.transaction(() => {
+      const next = nextGoalsSnapshot(this.goals(), map, expectedRevision);
+      this.writeConfig('goals', next);
+      return next;
+    });
   }
   habits(): Habit[] {
     const row = this.db.prepare("SELECT json FROM config WHERE key='habits'").get();

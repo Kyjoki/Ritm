@@ -20,6 +20,10 @@ export function requestLanguage(header?: string): Language {
 
 // Only server-authored status/error text is translated. Personal text is never passed here.
 const messages: Record<string, string> = {
+  'Проверьте цели: названия не должны повторяться или быть слишком длинными.':
+    'Check your goals: names must not repeat or be too long.',
+  'Цели изменились на другом устройстве. Показана свежая версия.':
+    'Your goals changed on another device. The latest version is shown.',
   'Проверьте название привычки и выбранную дату.': 'Check the habit name and selected date.',
   'Привычка не найдена. Обновите страницу.': 'Habit not found. Refresh the page.',
   'Тренировка не найдена. Обновите страницу.': 'Workout not found. Refresh the page.',

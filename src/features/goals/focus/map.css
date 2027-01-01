@@ -1,0 +1,485 @@
+/* «Таблица»: minimap and directions, the stage with the travelling board, facts. */
+.map {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 224px;
+  gap: 30px;
+  flex: 1;
+  min-height: 0;
+}
+.map.is-bare:not(.is-out) {
+  grid-template-columns: 224px minmax(0, 1fr);
+}
+.map.is-bare .facts {
+  display: none;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding-top: 8px;
+}
+/* ---- minimap ---- */
+.mini {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  width: 224px;
+  height: 224px;
+  flex: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.mini-block {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  border-radius: 12px;
+}
+.mini-block i {
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+  transition:
+    background-color 320ms ease,
+    transform 420ms var(--lg-spring);
+}
+.mini-block i.on {
+  background: color-mix(in srgb, var(--c) 72%, transparent);
+}
+.mini-block i.mid {
+  background: var(--c);
+}
+.mini-block:hover i {
+  transform: scale(1.07);
+}
+.mini-lens {
+  --step: calc(100% - 7px);
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: calc((100% - 14px) / 3 + 14px);
+  height: calc((100% - 14px) / 3 + 14px);
+  border-radius: 18px;
+  pointer-events: none;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.2), transparent 42%);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 46%, rgba(255, 255, 255, 0.62)),
+    inset 0 2px 5px rgba(255, 255, 255, 0.46),
+    inset 0 -4px 10px color-mix(in srgb, var(--tint) 34%, transparent),
+    0 10px 26px rgba(12, 4, 30, 0.34);
+  transform: translate(calc(var(--col) * var(--step)), calc(var(--row) * var(--step)));
+  transition: transform 560ms var(--lg-spring);
+}
+@supports (backdrop-filter: url(#lens)) {
+  .mini-lens {
+    backdrop-filter: url(#lens) saturate(1.25) brightness(1.08);
+  }
+}
+/* ---- list of directions ---- */
+.dirs {
+  position: relative;
+  display: grid;
+  grid-auto-rows: 42px;
+  isolation: isolate;
+}
+.dirs-pill {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42px;
+  z-index: -1;
+  border-radius: 14px;
+  background: linear-gradient(
+    95deg,
+    color-mix(in srgb, var(--c) 24%, transparent),
+    color-mix(in srgb, var(--c) 8%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--c) 30%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 18%, transparent);
+  transform: translateY(calc(var(--i) * 100%));
+  transition: transform 460ms var(--motion-ease);
+}
+.dirs button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 13px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-weight: 550;
+  text-align: left;
+  transition: color 180ms ease;
+}
+.dirs button .i {
+  width: 18px;
+  height: 18px;
+  color: color-mix(in srgb, var(--c) 82%, var(--ink-mix));
+}
+.dirs button span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dirs button b {
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dirs button:hover,
+.dirs button[aria-pressed='true'] {
+  color: var(--text);
+}
+.dirs button[aria-pressed='true'] {
+  font-weight: 650;
+}
+/* ---- stage: the board and its camera ---- */
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  max-height: 760px;
+  overflow: clip;
+  overflow-clip-margin: 2px;
+  border-radius: 26px;
+}
+.stage.is-zooming {
+  overflow: visible;
+}
+.world {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 100%) / repeat(3, 100%);
+  gap: 28px;
+  transform-origin: 0 0;
+  transform: translate(calc(var(--col) * (-100% - 28px)), calc(var(--row) * (-100% - 28px)));
+  transition: transform 620ms var(--motion-ease);
+}
+.block {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.block-grid {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  height: 100%;
+}
+.block-open {
+  position: absolute;
+  inset: -5px;
+  border-radius: 18px;
+  transition: box-shadow 200ms ease;
+}
+.block-open span {
+  display: none;
+}
+/* ---- squares ---- */
+.sq {
+  --sq-pad: 18px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--sq-pad);
+  border: 1px solid color-mix(in srgb, var(--c) 20%, var(--line));
+  border-radius: 20px;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 11%, transparent), transparent 62%),
+    color-mix(in srgb, var(--panel) 88%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+  text-align: left;
+  cursor: text;
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.app[data-theme='light'] .sq {
+  box-shadow:
+    0 6px 20px rgba(62, 35, 107, 0.05),
+    inset 0 1px 0 #fff;
+}
+.sq-icon {
+  display: grid;
+  height: 24px;
+  color: color-mix(in srgb, var(--c) 82%, var(--ink-mix));
+}
+.sq-icon .i {
+  width: 22px;
+  height: 22px;
+}
+.sq-name {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  font-size: 23px;
+  line-height: 1.14;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.sq-name[data-size='m'] {
+  font-size: 20px;
+}
+.sq-name[data-size='s'] {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.sq-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--muted);
+}
+.chip {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.chip + .chip::before {
+  content: '·';
+  margin-right: 6px;
+}
+.sq-marks {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: auto;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  color: color-mix(in srgb, var(--c) 82%, var(--ink-mix));
+}
+.mark .i {
+  width: 14px;
+  height: 14px;
+}
+.sq-more {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: var(--muted);
+  transition:
+    opacity 180ms ease,
+    color 180ms ease,
+    background-color 180ms ease;
+}
+.sq-more:hover {
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--c) 16%, transparent);
+}
+.sq-more .i {
+  stroke-width: 2.8;
+}
+@media (hover: hover) {
+  .sq-more {
+    opacity: 0;
+  }
+  .sq:hover .sq-more,
+  .sq:focus-within .sq-more {
+    opacity: 1;
+  }
+  .sq:hover {
+    border-color: color-mix(in srgb, var(--c) 48%, var(--line));
+  }
+}
+.sq:focus-within {
+  border-color: color-mix(in srgb, var(--c) 80%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+}
+.sq:has(.sq-more:focus-visible) {
+  box-shadow: none;
+}
+.sq.is-empty {
+  background: none;
+  box-shadow: none;
+  border: 1px dashed color-mix(in srgb, var(--c) 42%, var(--line));
+}
+.sq.is-empty .sq-icon {
+  color: var(--muted);
+  opacity: 0.72;
+  transition:
+    opacity 180ms ease,
+    transform 320ms var(--lg-spring);
+}
+.sq.is-empty:hover .sq-icon {
+  opacity: 1;
+  transform: rotate(90deg);
+}
+.sq.is-empty .sq-icon {
+  width: 22px;
+}
+/* the middle: the direction itself */
+.sq--mid {
+  --ink: #fff;
+  border: 0;
+  color: #fff;
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--c) 70%, #43137a),
+    color-mix(in oklab, var(--c) 44%, #351063)
+  );
+  box-shadow:
+    0 18px 44px -14px color-mix(in srgb, var(--c) 62%, transparent),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+}
+.app[data-theme='light'] .sq--mid {
+  box-shadow:
+    0 18px 40px -16px color-mix(in srgb, var(--c) 80%, transparent),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.5);
+}
+.sq--mid .sq-icon {
+  color: #fff;
+}
+.sq--mid .sq-icon .i {
+  width: 26px;
+  height: 26px;
+}
+.sq--mid .sq-name {
+  margin-top: auto;
+  font-size: clamp(24px, 2.15cqw, 33px);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+}
+.sq--mid .sq-name[data-size='m'] {
+  font-size: 23px;
+}
+.sq--mid .sq-name[data-size='s'] {
+  font-size: 18px;
+}
+.sq--mid .sq-meta {
+  color: #fff;
+  margin-top: 0;
+  padding-top: 14px;
+}
+.pips {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+.pips i {
+  flex: 1;
+  max-width: 18px;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.pips i.on {
+  background: currentColor;
+}
+.sq--travel {
+  cursor: pointer;
+}
+.sq--travel .pips {
+  color: color-mix(in srgb, var(--c) 86%, var(--ink-mix));
+}
+.sq--travel:active {
+  transform: scale(0.98);
+}
+/* Same hue, fixed lightness: white type stays readable on gold as well as on violet. */
+@supports (color: oklch(from red l c h)) {
+  .sq--mid {
+    background: linear-gradient(
+      160deg,
+      oklch(from var(--c) 0.61 calc(c * 1.05) calc(h - 6)),
+      oklch(from var(--c) 0.42 calc(c * 0.9) calc(h - 16))
+    );
+  }
+}
+/* ---- facts ---- */
+.facts {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-block: 6px 8px;
+}
+.facts section + section {
+  margin-top: 22px;
+}
+.facts h2 {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.facts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  color: var(--text);
+  transition: transform 260ms var(--motion-ease);
+}
+.facts button > .i {
+  width: 17px;
+  height: 17px;
+  color: color-mix(in srgb, var(--c) 82%, var(--ink-mix));
+}
+.facts button > span {
+  flex: 1;
+  min-width: 0;
+}
+.facts small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+@media (hover: hover) {
+  .facts button:hover {
+    transform: translateX(3px);
+  }
+}
+.fact-link {
+  padding: 5px 0;
+}
+.fact-link small {
+  display: block;
+  line-height: 1.3;
+}
+.facts .fact-goal {
+  position: relative;
+  padding: 9px 0 13px;
+  font-weight: 550;
+}
+.fact-goal b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.fact-goal i {
+  position: absolute;
+  inset: auto 0 5px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--c) calc(var(--p) * 100%),
+    color-mix(in srgb, var(--c) 18%, transparent) 0
+  );
+}

@@ -10,6 +10,8 @@ import type {
   GoogleCalendarEvent,
   FinanceEntry,
   FinanceEntryInput,
+  GoalsMap,
+  GoalsSnapshot,
   Habit,
   HabitInput,
   WorkoutDoc,
@@ -214,6 +216,8 @@ export interface RuntimeStateRepository {
 }
 
 export interface WorkspaceRepository {
+  goals(): Awaitable<GoalsSnapshot>;
+  saveGoals(map: GoalsMap, expectedRevision: number): Awaitable<GoalsSnapshot>;
   habits(): Awaitable<Habit[]>;
   createHabit(input: HabitInput): Awaitable<Habit>;
   updateHabit(id: string, input: HabitInput, expectedUpdatedAt: string): Awaitable<Habit>;

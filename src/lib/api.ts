@@ -5,6 +5,8 @@ import type {
   Conversation,
   FinanceEntry,
   FinanceEntryInput,
+  GoalsMap,
+  GoalsSnapshot,
   Habit,
   HabitInput,
   GoogleCalendarStatus,
@@ -137,6 +139,9 @@ export const api = {
   revokeOtherSessions: () => request<void>('/security/sessions/revoke-others', 'POST'),
   logout: () => request('/logout', 'POST'),
   bootstrap: () => request<Bootstrap>('/bootstrap'),
+  goals: (signal?: AbortSignal) => request<GoalsSnapshot>('/goals', 'GET', undefined, signal),
+  saveGoals: (map: GoalsMap, expectedRevision: number) =>
+    request<GoalsSnapshot>('/goals', 'PATCH', { map, expectedRevision }),
   habits: (signal?: AbortSignal) =>
     request<{ habits: Habit[] }>('/habits', 'GET', undefined, signal),
   createHabit: (habit: HabitInput) => request<{ habit: Habit }>('/habits', 'POST', habit),

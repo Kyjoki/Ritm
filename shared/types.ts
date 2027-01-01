@@ -310,3 +310,27 @@ export interface WorkoutsSnapshot {
   records: WorkoutDoc[];
   settings: WorkoutDoc[];
 }
+
+/** One goal of the «Цели» section: `d` is the direction 0..7, `p` is the progress in percent. */
+export interface GoalItem {
+  n: string;
+  d: number;
+  p: number;
+}
+/** The 9×9 map. The same text in several squares is one action. */
+export interface GoalsMap {
+  /** null means the default name in the language of the interface. */
+  core: string | null;
+  dirs: (string | null)[];
+  /** Eight directions with eight squares each. */
+  acts: ({ n: string } | null)[][];
+  /** Extra directions an action affects; the key is its text in lower case. */
+  also: Record<string, number[]>;
+  goals: GoalItem[];
+  wishes: string[];
+}
+export interface GoalsSnapshot {
+  map: GoalsMap;
+  /** Grows with every saved change; 0 before the first one. */
+  revision: number;
+}

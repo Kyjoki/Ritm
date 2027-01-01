@@ -1,0 +1,29 @@
+/* «Цели» fills the whole area next to the navigation; its own styles live in src/features/goals. */
+.ritm-glass .main-content:has(> .page-container[data-page='goals']) {
+  padding: 0;
+}
+.ritm-glass
+  .main-content:has(> .page-container[data-page='goals'])
+  > :is(.workspace-top, .app-footer) {
+  display: none;
+}
+.page-container[data-page='goals'] {
+  max-width: none;
+  margin: 0;
+}
+.goals-host {
+  height: 100dvh;
+}
+.goals-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  color: var(--muted);
+}
+@media (min-width: 1200px) {
+  /* The section measures itself in real pixels, so it cancels the zoom of the page. */
+  .goals-host {
+    zoom: 1.25;
+  }
+}

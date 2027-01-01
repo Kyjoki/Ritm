@@ -1,0 +1,637 @@
+/* Space and the bodies in it. Everything hangs on zero-size anchors moved by `translate`. */
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--space);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage.is-dragging,
+.stage.is-dragging * {
+  cursor: grabbing;
+}
+.sky {
+  position: absolute;
+  pointer-events: none;
+}
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+.links {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+.links.is-held {
+  opacity: 0;
+  transition-duration: 110ms;
+}
+.body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  outline: 0;
+  letter-spacing: -0.012em;
+  color: var(--text);
+  text-align: center;
+  transition:
+    translate 640ms var(--ease),
+    opacity 300ms ease;
+}
+.body > * {
+  position: absolute;
+}
+.body.is-gone {
+  opacity: 0;
+  pointer-events: none;
+}
+.is-folded .body {
+  translate: 0 0 !important;
+  opacity: 0;
+  transition: none;
+}
+.is-opening .dir {
+  transition-duration: 800ms;
+  transition-delay: 60ms;
+}
+.is-opening .act {
+  transition-duration: 820ms;
+  transition-delay: 170ms;
+}
+.orb {
+  --d: 40px;
+  left: calc(var(--d) / -2);
+  top: calc(var(--d) / -2);
+  width: var(--d);
+  height: var(--d);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition:
+    transform 520ms var(--ease),
+    opacity 300ms ease,
+    filter 220ms ease;
+}
+/* Room for the finger around small bodies. */
+.act .orb::after,
+.goal .orb::after,
+.wish .orb::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+}
+.body:focus-visible .orb {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+.cap {
+  width: max-content;
+  max-width: 112px;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 12.5px;
+  line-height: 1.25;
+  font-weight: 500;
+  text-wrap: balance;
+  text-shadow:
+    0 0 3px var(--bg),
+    0 0 6px var(--bg),
+    0 0 10px var(--bg);
+  transition: opacity 260ms ease;
+}
+/* ---- centre goal ---- */
+.core .orb {
+  --d: 132px;
+  background:
+    radial-gradient(circle at 50% 8%, rgba(255, 255, 255, 0.6), transparent 34%),
+    radial-gradient(circle at 50% 42%, #8a5ad6 0, #6a3fba 52%, #472383 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 -14px 30px rgba(222, 186, 255, 0.4),
+    0 0 44px rgba(146, 92, 240, 0.6),
+    0 0 110px rgba(146, 92, 240, 0.38);
+}
+.core .halo {
+  left: -210px;
+  top: -210px;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(162, 112, 246, 0.3), transparent 66%);
+  transition: opacity 400ms ease;
+}
+.ticks {
+  left: -90px;
+  top: -90px;
+  width: 180px;
+  height: 180px;
+  overflow: visible;
+  pointer-events: none;
+  transition:
+    transform 620ms var(--ease),
+    opacity 260ms ease;
+}
+.ticks line {
+  stroke: var(--muted);
+  stroke-opacity: 0.34;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition:
+    stroke-opacity 300ms ease,
+    stroke 300ms ease;
+}
+.ticks .is-on {
+  stroke: var(--c);
+  stroke-opacity: 1;
+}
+.core-name {
+  left: -56px;
+  width: 112px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  transition: opacity 240ms ease;
+}
+.core-side {
+  left: 42px;
+  transform: translate(-8px, -50%);
+  width: max-content;
+  max-width: 300px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 240ms ease,
+    transform 420ms var(--ease);
+}
+/* ---- directions: lit by the centre goal ---- */
+.dir .orb,
+.goal .orb {
+  color: #fff;
+  background:
+    radial-gradient(
+      circle at var(--lx, 40%) var(--ly, 30%),
+      rgba(255, 255, 255, 0.62) 0,
+      rgba(255, 255, 255, 0) 32%
+    ),
+    radial-gradient(
+      circle at var(--lx, 40%) var(--ly, 30%),
+      var(--c) 0,
+      color-mix(in srgb, var(--c) 82%, #1a0d33) 48%,
+      color-mix(in srgb, var(--c) 38%, #150a2c) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, rgba(255, 255, 255, 0.5)),
+    0 0 34px color-mix(in srgb, var(--c) 46%, transparent),
+    0 0 80px color-mix(in srgb, var(--c) 20%, transparent);
+}
+.dir .orb {
+  --d: 76px;
+}
+.dir .orb .i {
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 1px 3px rgba(20, 8, 44, 0.7));
+}
+.dir .cap {
+  top: 46px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+/* ---- actions: clear bubbles in the colour of their direction ---- */
+.act .orb,
+.wish .orb {
+  color: color-mix(in srgb, var(--c) 52%, #fff);
+  background: radial-gradient(
+    circle at var(--lx, 40%) var(--ly, 30%),
+    color-mix(in srgb, var(--c) 62%, transparent),
+    color-mix(in srgb, var(--c) 22%, var(--bg)) 78%
+  );
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--c) 78%, transparent),
+    0 0 16px color-mix(in srgb, var(--c) 24%, transparent);
+}
+.app[data-theme='light'] .act .orb,
+.app[data-theme='light'] .wish .orb {
+  color: color-mix(in srgb, var(--c) 58%, #1e1035);
+  background: radial-gradient(
+    circle at var(--lx, 40%) var(--ly, 30%),
+    #fff,
+    color-mix(in srgb, var(--c) 26%, #fff) 82%
+  );
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent),
+    0 5px 14px color-mix(in srgb, var(--c) 26%, transparent);
+}
+.act .orb .i {
+  width: 19px;
+  height: 19px;
+}
+.act .cap {
+  top: 25px;
+}
+/* ---- metrics ---- */
+/* ---- goals and wishes ---- */
+:is(.goal, .wish) .orb {
+  --d: 42px;
+}
+.goal .orb::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--c) 62%, transparent);
+}
+:is(.goal, .wish) .cap {
+  top: 30px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 150px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.wish {
+  --c: #a98bf5;
+}
+.wish .orb {
+  border: 0;
+}
+/* ---- table: squares ---- */
+.tile {
+  left: calc(var(--tw, 110px) / -2);
+  top: calc(var(--th, 60px) / -2);
+  width: var(--tw, 110px);
+  height: var(--th, 60px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 11px;
+  border-radius: 15px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.22;
+  font-weight: 550;
+  letter-spacing: -0.012em;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--c) 34%, var(--tile-base)),
+    color-mix(in srgb, var(--c) 15%, var(--tile-base)) 74%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--tile-edge),
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent),
+    0 6px 16px rgba(20, 8, 44, 0.12);
+  transition:
+    transform 560ms var(--ease),
+    opacity 260ms ease,
+    background-color 160ms ease;
+}
+.world {
+  --tile-base: rgba(28, 20, 43, 0.86);
+  --tile-edge: rgba(255, 255, 255, 0.16);
+}
+.app[data-theme='light'] .world {
+  --tile-base: rgba(255, 255, 255, 0.86);
+  --tile-edge: #fff;
+}
+.tile-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+.is-narrow .tile-name {
+  -webkit-line-clamp: 2;
+}
+.is-narrow .tile {
+  padding: 2px 4px 2px 6px;
+  font-size: 11px;
+  line-height: 1.17;
+  letter-spacing: -0.025em;
+}
+.tile > .i {
+  display: none;
+}
+.marks {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+  color: color-mix(in srgb, var(--c) 55%, var(--text));
+}
+.marks .i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+  display: none;
+}
+.marks .i.is-on {
+  display: block;
+}
+.is-empty .tile {
+  align-items: center;
+  padding: 0;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--c) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 17%, transparent);
+}
+.is-empty .tile > .i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  opacity: 0.45;
+  transition:
+    opacity 150ms ease,
+    scale 200ms var(--spring);
+}
+.tile-field {
+  position: absolute;
+  width: var(--tw);
+  height: var(--th);
+  margin: calc(var(--th) / -2) 0 0 calc(var(--tw) / -2);
+  padding: 0 11px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--panel);
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 10px 26px color-mix(in srgb, var(--c) 34%, transparent);
+  font-size: 13px;
+  font-weight: 550;
+  outline: 0;
+  letter-spacing: -0.012em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* ---- what each view shows ---- */
+.world:not([data-mode='table']) .tile {
+  opacity: 0;
+  transform: scale(0.34, 0.6);
+  pointer-events: none;
+}
+.world[data-mode='table'] .act :is(.orb, .cap) {
+  opacity: 0;
+  pointer-events: none;
+}
+.world[data-mode='table'] .act .orb {
+  transform: scale(1.5);
+}
+.world[data-mode='table'] .core .orb {
+  transform: scale(0.43);
+}
+.world[data-mode='table'] .ticks {
+  transform: scale(0.44);
+}
+.world[data-mode='table'] .halo {
+  opacity: 0;
+}
+.world[data-mode='table'] .core-name {
+  opacity: 0;
+}
+.world[data-mode='table'] .core-side {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+.world[data-mode='table'] .dir .orb {
+  transform: scale(0.72);
+}
+.world[data-mode='table'] .dir .cap {
+  top: 32px;
+}
+.world:is([data-mode='goals'], [data-mode='wishes']) .act .orb {
+  transform: scale(0.24);
+}
+.world:is([data-mode='goals'], [data-mode='wishes']) .act {
+  pointer-events: none;
+}
+.world:is([data-mode='goals'], [data-mode='wishes']) .act .cap {
+  opacity: 0;
+}
+.world:is([data-mode='goals'], [data-mode='wishes']) .dir .orb {
+  transform: scale(0.68);
+}
+.world:is([data-mode='goals'], [data-mode='wishes']) .dir .cap {
+  top: 34px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.world[data-mode='goals'] .wish {
+  opacity: 0.5;
+}
+.world[data-mode='wishes'] :is(.goal, .dir, .act) {
+  opacity: 0.5;
+}
+.world[data-mode='wishes'] .wish .orb {
+  transform: scale(1.18);
+}
+/* ---- selection ---- */
+.has-selection .body:not(.is-lit, .is-gone) {
+  opacity: 0.16;
+}
+.world[data-mode='table'].has-selection .body:not(.is-lit, .is-gone) {
+  opacity: 0.42;
+}
+.has-selection .is-lit:not(.is-gone) {
+  opacity: 1;
+}
+.has-selection .is-lit .cap {
+  opacity: 1;
+}
+.world[data-mode='table'] .act.is-lit .cap {
+  opacity: 0;
+}
+.has-selection:is([data-mode='goals'], [data-mode='wishes']) .act .cap {
+  opacity: 0;
+}
+.is-selected:not(.core) .orb {
+  transform: scale(1.16);
+  filter: brightness(1.12);
+}
+.act.is-selected .tile {
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 10px 30px color-mix(in srgb, var(--c) 44%, transparent),
+    inset 0 1px 0 var(--tile-edge);
+}
+@media (hover: hover) {
+  .dir:hover .orb,
+  .core:hover .orb,
+  .act:hover .orb,
+  .goal:hover .orb,
+  .wish:hover .orb {
+    filter: brightness(1.14);
+  }
+  .act:not(.is-empty):hover .tile {
+    transform: translateY(-2px);
+  }
+  .is-empty:hover .tile > .i {
+    opacity: 1;
+    scale: 1.2;
+  }
+}
+.body:active .orb {
+  filter: brightness(0.94);
+}
+.body:focus-visible .tile {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+/* ---- orbits and links ---- */
+.ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-opacity: 0.3;
+  animation: ring-in 900ms var(--ease) both;
+}
+.ring-1 {
+  stroke-opacity: 0.17;
+  animation-delay: 80ms;
+}
+@keyframes ring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.line path {
+  fill: none;
+  stroke: var(--c);
+  stroke-linecap: round;
+}
+.line .base {
+  stroke-width: 1.5;
+  stroke-opacity: 0.55;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-opacity 260ms ease;
+}
+.line.core .base {
+  stroke-width: 2;
+  stroke-opacity: 0.6;
+}
+.line.is-drawn .base {
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset 620ms var(--ease),
+    stroke-opacity 260ms ease;
+}
+.line:is(.home, .goal).is-drawn .base {
+  transition-delay: 140ms, 0ms;
+}
+/* Influence across blocks is dotted; dots fade in because they cannot draw in. */
+.line.also .base {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+.line.also .flow {
+  opacity: 0.5;
+  stroke-width: 1.8;
+  stroke-dasharray: 0.1 6;
+}
+.line.also {
+  opacity: 0;
+  transition: opacity 420ms ease 260ms;
+}
+.line.also.is-drawn {
+  opacity: 1;
+}
+.line .flow {
+  opacity: 0;
+  stroke-width: 2.4;
+  stroke-dasharray: 0.1 15;
+  transition: opacity 260ms ease;
+}
+.has-selection .line .base {
+  stroke-opacity: 0.07;
+}
+.has-selection .line .flow {
+  opacity: 0.06;
+}
+.has-selection .line.is-lit .base {
+  stroke-opacity: 0.85;
+}
+.has-selection .line.is-lit .flow {
+  opacity: 1;
+  stroke-width: 3;
+  animation: flow 1.5s linear infinite;
+}
+.has-selection .line.also.is-lit .flow {
+  stroke-width: 2.6;
+  stroke-dasharray: 0.1 7.5;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -45;
+  }
+}
+@container (max-width: 760px) {
+  .world[data-mode='graph'] .dir .cap {
+    font-size: 19px;
+  }
+  .world:is([data-mode='goals'], [data-mode='wishes']) :is(.dir, .goal, .wish) .cap {
+    opacity: 0;
+  }
+  .world:is([data-mode='goals'], [data-mode='wishes']) .core :is(.orb, .ticks) {
+    transform: scale(0.46);
+  }
+  .world:is([data-mode='goals'], [data-mode='wishes']) .core-name {
+    opacity: 0;
+  }
+  .world:is([data-mode='goals'], [data-mode='wishes']) .dir .orb {
+    transform: scale(0.42);
+  }
+  .world:is([data-mode='goals'], [data-mode='wishes']) .is-selected .cap {
+    opacity: 1;
+  }
+  :is(.goal, .wish) .orb {
+    --d: 32px;
+  }
+  :is(.goal, .wish) .orb .i {
+    width: 16px;
+    height: 16px;
+  }
+  .tile {
+    font-size: 14px;
+  }
+  /* The squares slide under the header, not through it. */
+  .app:is([data-route='map']) .stage::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 142px;
+    pointer-events: none;
+    background: linear-gradient(var(--bg) 74%, transparent);
+  }
+}

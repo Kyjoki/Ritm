@@ -1,0 +1,308 @@
+/* «Граф»: a dark (or pale) canvas with lit circles; everything off focus recedes. */
+.graph {
+  --canvas: #0b0912;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 26px;
+  background: radial-gradient(
+    ellipse 70% 70% at 50% 50%,
+    color-mix(in srgb, var(--tint) 9%, var(--canvas)),
+    var(--canvas) 78%
+  );
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 7%, transparent);
+}
+.app[data-theme='light'] .graph {
+  --canvas: #fbf9fe;
+  box-shadow: inset 0 2px 14px rgba(62, 35, 107, 0.06);
+}
+.web {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.web:active {
+  cursor: grabbing;
+}
+.web text {
+  fill: var(--text);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* ---- links ---- */
+.link {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c) 80%, var(--ink-mix));
+  stroke-width: 1.4;
+  opacity: 0.12;
+  transition: opacity 420ms ease;
+}
+.link--soft {
+  stroke-dasharray: 1 6;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.is-whole .link {
+  opacity: 0.44;
+}
+.link[data-depth='2'] {
+  opacity: 0.24;
+}
+.is-whole .link[data-depth='2'] {
+  opacity: 0.5;
+}
+.link.lit,
+.is-whole .link.lit {
+  opacity: 0.95;
+}
+.flow {
+  display: none;
+  fill: none;
+  stroke: color-mix(in srgb, var(--c) 50%, #fff);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 5 95;
+  stroke-dashoffset: 5;
+  animation: flow 3.6s linear infinite;
+}
+.app[data-theme='light'] .flow {
+  stroke: color-mix(in srgb, var(--c) 82%, #2a1050);
+}
+.flow.on {
+  display: block;
+}
+.flow.back {
+  animation-direction: reverse;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -95;
+  }
+}
+/* ---- nodes ---- */
+.node {
+  color: color-mix(in srgb, var(--c) 78%, var(--ink-mix));
+  cursor: pointer;
+  outline: none;
+  transition: opacity 420ms ease;
+}
+.hit {
+  fill: transparent;
+}
+.shape {
+  fill: color-mix(in srgb, var(--c) 17%, var(--canvas));
+  stroke: color-mix(in srgb, var(--c) 66%, transparent);
+  stroke-width: 1.3;
+  transition:
+    fill 200ms ease,
+    stroke 200ms ease;
+}
+.node:hover .shape {
+  fill: color-mix(in srgb, var(--c) 36%, var(--canvas));
+  stroke: var(--c);
+}
+.node:focus-visible .shape,
+.node:focus-visible .orb {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+.orb + .glyph,
+.orb-rim + .glyph {
+  color: #fff;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 1px 3px rgba(20, 6, 46, 0.42));
+}
+.orb-rim {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1.2;
+}
+.cap {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.web .cap--dir {
+  font-size: 14px;
+  font-weight: 600;
+  stroke: none;
+}
+.cap--core {
+  font-size: 15px;
+  font-weight: 650;
+}
+.cap--focus {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+.small,
+.big {
+  transition:
+    opacity 320ms ease,
+    transform 620ms var(--lg-spring);
+}
+.big,
+.is-focus > .small {
+  opacity: 0;
+  pointer-events: none;
+}
+.big {
+  transform: scale(0.35);
+}
+.is-focus > .big {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.aura {
+  pointer-events: none;
+}
+.app[data-theme='light'] .aura {
+  opacity: 0.7;
+}
+/* the rest of the web, by distance from the focus */
+.web:not(.is-whole) .node[data-depth='2'] {
+  opacity: 0.62;
+}
+.web:not(.is-whole) .node:is([data-depth='3'], [data-depth='4']) {
+  opacity: 0.2;
+}
+.web:not(.is-whole):not(.is-wide) .node:is([data-depth='3'], [data-depth='4']) .cap:not(.cap--dir) {
+  opacity: 0;
+}
+.web.is-wide:not(.is-whole) .node:is([data-depth='3'], [data-depth='4']) {
+  opacity: 0.46;
+}
+.web:not(.is-whole) .node:hover,
+.web:not(.is-whole) .node:focus-visible {
+  opacity: 1;
+}
+/* ---- glass on the canvas ---- */
+.web-top {
+  position: absolute;
+  inset: 16px 16px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+}
+.web-top > * {
+  pointer-events: auto;
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 999px;
+}
+.crumbs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+.crumbs button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumbs button .i {
+  width: 17px;
+  height: 17px;
+  color: color-mix(in srgb, var(--c) 82%, var(--ink-mix));
+}
+.crumbs button:hover {
+  color: var(--text);
+}
+.crumbs [aria-current] {
+  color: var(--text);
+  cursor: default;
+  background-color: color-mix(in srgb, var(--c) 20%, transparent);
+}
+.crumbs > i {
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 0 -1px;
+  flex: none;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.web-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: color 180ms ease;
+}
+.web-edit:hover {
+  color: var(--text);
+}
+.web-edit .i {
+  width: 17px;
+  height: 17px;
+}
+.web-zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+}
+@container (max-width: 760px) {
+  .graph {
+    height: calc(100cqh - 250px);
+    min-height: 460px;
+  }
+  .web-top {
+    inset: 10px 10px auto;
+  }
+  .crumbs button {
+    padding: 0 10px;
+  }
+  .web-edit {
+    width: 50px;
+    justify-content: center;
+    padding: 0;
+  }
+  .web-edit span {
+    display: none;
+  }
+  .crumbs {
+    max-width: calc(100% - 58px);
+  }
+}

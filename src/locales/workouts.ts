@@ -115,7 +115,7 @@ export const workoutsEnglish: Record<string, string> = {
   'Тренировки изменились на другом устройстве. Данные обновлены, повторите действие.':
     'Workouts were changed on another device. The data was refreshed; repeat the action.',
   'К программам, тренировка продолжается': 'To programs, the workout continues',
-  Отменить: 'Cancel',
+  Отменить: 'Undo',
   'Завершить тренировку': 'Finish workout',
   'Завершить тренировку?': 'Finish the workout?',
   'Меню тренировки': 'Workout menu',

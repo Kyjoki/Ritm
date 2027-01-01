@@ -24,7 +24,8 @@
       "claude/ritm-ios-calendar": false,
       "claude/ritm-ios-workout-polish": false,
       "claude/ritm-ios-session-resilience": false,
-      "claude/ritm-web-login": false
+      "claude/ritm-web-login": false,
+      "goals-map": false
     }
   },
   "framework": "vite",

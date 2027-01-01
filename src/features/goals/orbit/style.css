@@ -1,0 +1,363 @@
+/* Tokens (values of the Ritm app), the glass material, dock, control bar, toast. */
+.app {
+  font-family: Inter, system-ui, sans-serif;
+  color-scheme: light;
+  --bg: #f1ecfa;
+  --panel: #fff;
+  --text: #29223b;
+  --muted: #655a72;
+  --line: #ddd3ea;
+  --accent: #7651bc;
+  --field: rgba(255, 255, 255, 0.9);
+  --soft: rgba(118, 81, 188, 0.08);
+  --soft-on: rgba(118, 81, 188, 0.16);
+  --btn-primary: linear-gradient(125deg, #6540ae, #855acc 72%, #9e70d7);
+  --btn-primary-ink: #fff;
+  --glass: linear-gradient(150deg, rgba(255, 252, 255, 0.72), rgba(232, 220, 248, 0.5));
+  --glass-dense: linear-gradient(155deg, rgba(255, 255, 255, 0.9), rgba(246, 240, 253, 0.84));
+  --glass-edge: rgba(255, 255, 255, 0.95);
+  --glass-edge-low: rgba(118, 81, 188, 0.16);
+  --glass-shadow: 0 18px 54px rgba(62, 35, 107, 0.16), 0 2px 8px rgba(62, 35, 107, 0.07);
+  --spec: rgba(255, 255, 255, 1);
+  --tip: rgba(255, 255, 255, 0.96);
+  --nav-ink: #5b496d;
+  --nav-on: #5a3190;
+  --space:
+    radial-gradient(ellipse 46% 52% at 42% 52%, #fff 0, rgba(255, 255, 255, 0) 76%),
+    radial-gradient(ellipse 50% 46% at 92% 4%, rgba(159, 116, 225, 0.34), transparent 76%),
+    radial-gradient(ellipse 42% 46% at 6% 92%, rgba(199, 164, 243, 0.4), transparent 76%), #ece4f8;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.2, 0.9, 0.25, 1.12);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.app[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0c0915;
+  --panel: #1d172a;
+  --text: #f1ebfb;
+  --muted: #b3a8c4;
+  --line: #3a2f4c;
+  --accent: #b99ceb;
+  --field: rgba(20, 14, 32, 0.66);
+  --soft: rgba(205, 178, 255, 0.07);
+  --soft-on: rgba(205, 178, 255, 0.17);
+  --btn-primary: linear-gradient(125deg, #b390e9, #d0aff1);
+  --btn-primary-ink: #21162f;
+  --glass: linear-gradient(150deg, rgba(70, 54, 98, 0.56), rgba(32, 24, 48, 0.5));
+  --glass-dense: linear-gradient(155deg, rgba(45, 35, 64, 0.84), rgba(25, 19, 38, 0.86));
+  --glass-edge: rgba(229, 211, 252, 0.34);
+  --glass-edge-low: rgba(229, 211, 252, 0.09);
+  --glass-shadow: 0 20px 60px rgba(3, 1, 10, 0.5), 0 2px 9px rgba(3, 1, 10, 0.24);
+  --spec: rgba(241, 228, 255, 0.95);
+  --tip: rgba(48, 38, 66, 0.97);
+  --nav-ink: #c1b3d4;
+  --nav-on: #e8d5ff;
+  --space:
+    radial-gradient(ellipse 44% 50% at 42% 52%, rgba(98, 62, 168, 0.38), transparent 78%),
+    radial-gradient(ellipse 50% 44% at 92% 2%, rgba(118, 81, 188, 0.28), transparent 74%),
+    radial-gradient(ellipse 40% 44% at 6% 94%, rgba(66, 48, 138, 0.3), transparent 76%), #0c0915;
+}
+* {
+  box-sizing: border-box;
+}
+.app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.app {
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.i {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: block;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* ---- glass ---- */
+.glass {
+  background: var(--glass);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-edge-low),
+    inset 0 -8px 16px -12px var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+.glass.bends {
+  backdrop-filter: var(--bend, blur(0)) blur(7px) saturate(1.6);
+}
+/* Rim light that follows the pointer. */
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    190px circle at var(--mx, -300px) var(--my, -300px),
+    var(--spec),
+    transparent 72%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+/* ---- dock ---- */
+.icon-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    scale 130ms var(--ease);
+}
+.icon-button:active {
+  scale: 0.94;
+}
+@media (hover: hover) {
+  .icon-button:hover {
+    color: var(--nav-on);
+    background-color: var(--soft);
+  }
+}
+/* ---- control bar ---- */
+.bar {
+  position: fixed;
+  z-index: 20;
+  top: 16px;
+  left: 24px;
+  right: 372px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.bar > * {
+  pointer-events: auto;
+}
+.bar h1 {
+  margin-right: 8px;
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+.bar .gap {
+  flex: 1;
+  pointer-events: none;
+}
+.segmented {
+  position: relative;
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+}
+.segmented button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--nav-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 200ms ease;
+}
+.segmented button .i {
+  width: 17px;
+  height: 17px;
+}
+.segmented button[aria-pressed='true'] {
+  color: var(--btn-primary-ink);
+}
+.thumb {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 46%), var(--btn-primary);
+  clip-path: inset(4px 50% 4px 4px round 999px);
+}
+.is-ready .thumb {
+  transition: clip-path 420ms var(--spring);
+}
+.zoom,
+.bar-prefs {
+  position: relative;
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  color: var(--nav-ink);
+}
+.zoom {
+  transition:
+    opacity 220ms ease,
+    transform 320ms var(--ease);
+}
+.zoom[inert] {
+  opacity: 0;
+  transform: scale(0.92);
+}
+.views {
+  transition:
+    opacity 220ms ease,
+    transform 320ms var(--ease);
+}
+.views[inert] {
+  opacity: 0;
+  transform: scale(0.92);
+}
+.bar .icon-button {
+  width: 40px;
+  height: 40px;
+}
+.bar .icon-button .i {
+  width: 18px;
+  height: 18px;
+}
+.bar-prefs {
+  display: none;
+}
+/* ---- toast ---- */
+@container (max-width: 760px) {
+  .bar {
+    left: 12px;
+    right: 12px;
+    top: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .bar h1 {
+    flex: 1;
+    font-size: 26px;
+    margin: 0 0 0 4px;
+  }
+  .bar-prefs {
+    display: flex;
+    order: 1;
+  }
+  .bar .gap {
+    order: 2;
+    flex: 0 0 100%;
+    margin-top: -8px;
+  }
+  .bar .segmented {
+    order: 3;
+  }
+  .zoom {
+    display: none;
+  }
+  .bar .segmented:not(.views) {
+    flex: 1;
+  }
+  .segmented:not(.views) button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+  }
+  .views button {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .views button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .bar .views[inert] {
+    display: none;
+  }
+}
+@container (min-width: 761px) and (max-width: 1180px) {
+  .bar {
+    gap: 8px;
+  }
+  .bar h1,
+  .views button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* No room next to the inspector: pinch and the wheel still change the scale. */
+@container (min-width: 761px) and (max-width: 1080px) {
+  .zoom {
+    display: none;
+  }
+  .segmented:not(.views) button {
+    padding: 0 12px;
+  }
+}
+@container (min-width: 761px) and (max-width: 860px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass.bends {
+    background: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

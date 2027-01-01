@@ -55,6 +55,7 @@ import {
   chatSchema,
   dateValue,
   financeEntryInputSchema,
+  goalsMapSchema,
   habitInputSchema,
   idSchema,
   proposalActionSchema,
@@ -506,6 +507,17 @@ export function createApp(options: AppOptions = {}) {
   app.post('/api/tasks', async (req, res) => {
     res.status(201).json(await store.createTask(taskInputSchema.parse(req.body)));
   });
+  app.get('/api/goals', async (_req, res) => {
+    res.json(await store.goals());
+  });
+  app.patch('/api/goals', async (req, res) => {
+    await security.limit(req, 'goals-write', 120, 60_000);
+    const { map, expectedRevision } = z
+      .object({ map: goalsMapSchema, expectedRevision: z.number().int().min(0) })
+      .strict()
+      .parse(req.body);
+    res.json(await store.saveGoals(map, expectedRevision));
+  });
   app.get('/api/habits', async (_req, res) => {
     res.json({ habits: await store.habits() });
   });
@@ -905,11 +917,13 @@ export function createApp(options: AppOptions = {}) {
                       ? 'Проверьте сумму, валюту, дату и описание финансовой записи.'
                       : path.startsWith('/api/habits')
                         ? 'Проверьте название привычки и выбранную дату.'
-                        : path === '/api/chat'
-                          ? 'Введите сообщение длиной до 6000 символов.'
-                          : path.startsWith('/api/proposals/')
-                            ? 'Не удалось выбрать изменения. Обновите диалог и повторите.'
-                            : 'Проверьте заполненные поля: название, дату, время и длительность.';
+                        : path === '/api/goals'
+                          ? 'Проверьте цели: названия не должны повторяться или быть слишком длинными.'
+                          : path === '/api/chat'
+                            ? 'Введите сообщение длиной до 6000 символов.'
+                            : path.startsWith('/api/proposals/')
+                              ? 'Не удалось выбрать изменения. Обновите диалог и повторите.'
+                              : 'Проверьте заполненные поля: название, дату, время и длительность.';
       res.status(400).json({
         error: localizeError(message, 'VALIDATION_ERROR', language),
         code: 'VALIDATION_ERROR',

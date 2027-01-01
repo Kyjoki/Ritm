@@ -83,6 +83,33 @@ export const taskPatchSchema = taskFields
     'Нет изменений или не указано выполнение.',
   );
 export const idSchema = z.string().uuid();
+const GOALS_SIDE = 8;
+const goalsName = z.string().trim().min(1).max(60);
+const goalsText = z.string().trim().min(1).max(90);
+const direction = z
+  .number()
+  .int()
+  .min(0)
+  .max(GOALS_SIDE - 1);
+const uniqueTexts = (texts: string[]) =>
+  new Set(texts.map((text) => text.toLowerCase())).size === texts.length;
+export const goalsMapSchema = z
+  .object({
+    core: goalsName.nullable(),
+    dirs: z.array(goalsName.nullable()).length(GOALS_SIDE),
+    acts: z
+      .array(z.array(z.object({ n: goalsName }).strict().nullable()).length(GOALS_SIDE))
+      .length(GOALS_SIDE),
+    also: z
+      .record(z.string().min(1).max(120), z.array(direction).max(GOALS_SIDE))
+      .refine((value) => Object.keys(value).length <= GOALS_SIDE * GOALS_SIDE),
+    goals: z
+      .array(z.object({ n: goalsText, d: direction, p: z.number().int().min(0).max(100) }).strict())
+      .max(100)
+      .refine((goals) => uniqueTexts(goals.map((goal) => goal.n))),
+    wishes: z.array(goalsText).max(200).refine(uniqueTexts),
+  })
+  .strict();
 export const habitInputSchema = z
   .object({
     title: z.string().trim().min(1).max(80),

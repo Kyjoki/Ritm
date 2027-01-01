@@ -16,6 +16,7 @@ import {
   Settings2,
   Sparkles,
   Sun,
+  Target,
   Undo2,
   X,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ import { AssistantPage } from './features/AssistantPage';
 import { DashboardPage } from './components/DashboardPage';
 import { FinancePage } from './features/FinancePage';
 import { HabitsPage } from './features/HabitsPage';
+import { GoalsPage } from './features/GoalsPage';
 import { WorkoutsPage } from './features/WorkoutsPage';
 import { TaskDialog } from './components/TaskDialog';
 import { LoginPage } from './features/LoginPage';
@@ -64,6 +66,7 @@ type Page =
   | 'day'
   | 'calendar'
   | 'habits'
+  | 'goals'
   | 'assistant'
   | 'finance'
   | 'workouts'
@@ -73,6 +76,7 @@ const SIDEBAR_ORDER = [
   'day',
   'calendar',
   'habits',
+  'goals',
   'finance',
   'assistant',
   'workouts',
@@ -83,6 +87,7 @@ const navigation = [
   { id: 'calendar' as const, label: 'Календарь', icon: CalendarDays },
   { id: 'habits' as const, label: 'Привычки', icon: ListChecks },
   { id: 'assistant' as const, label: 'ИИ-помощник', icon: Sparkles },
+  { id: 'goals' as const, label: 'Цели', icon: Target },
   { id: 'finance' as const, label: 'Финансы', icon: WalletCards },
   { id: 'workouts' as const, label: 'Тренировки', icon: Dumbbell },
   { id: 'settings' as const, label: 'Настройки', icon: Settings2 },
@@ -1055,6 +1060,17 @@ export default function App() {
               </MotionPage>
             )}
           </Activity>
+          <Activity mode={page === 'goals' ? 'visible' : 'hidden'}>
+            {(page === 'goals' || visitedPages.current.has('goals')) && (
+              <MotionPage name="goals">
+                <GoalsPage
+                  theme={resolvedTheme}
+                  onToggleTheme={(trigger) => void themeToggle(trigger)}
+                  onNotify={notify}
+                />
+              </MotionPage>
+            )}
+          </Activity>
           <Activity mode={page === 'workouts' ? 'visible' : 'hidden'}>
             {(page === 'workouts' || visitedPages.current.has('workouts')) && (
               <MotionPage name="workouts">
@@ -1183,7 +1199,7 @@ function MobileNavigation({ page, onNavigate }: { page: Page; onNavigate: (page:
   const { t: tr } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
   const overflowItems = navigation.filter(
-    ({ id }) => id === 'finance' || id === 'workouts' || id === 'settings',
+    ({ id }) => id === 'goals' || id === 'finance' || id === 'workouts' || id === 'settings',
   );
   const currentOverflow = overflowItems.find(({ id }) => id === page);
   useEffect(() => {
