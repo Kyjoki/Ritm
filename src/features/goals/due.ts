@@ -13,3 +13,17 @@ export function nearestGoal(goals: readonly GoalItem[], today: string): GoalItem
     return !best?.due || goal.due < best.due ? goal : best;
   }, null);
 }
+
+const SOON_DAYS = 14;
+/** Less than two weeks are left, or the day has passed and the goal is not finished. */
+export const isSoon = (goal: GoalItem, today: string): boolean =>
+  Boolean(goal.due && today && goal.p < 100 && daysBetween(today, goal.due) < SOON_DAYS);
+
+/** Deadlines first, the nearest on top; then goals without one; finished goals last. */
+export function byDeadline(goals: readonly GoalItem[]): GoalItem[] {
+  const group = (goal: GoalItem) => (goal.p >= 100 ? 2 : goal.due ? 0 : 1);
+  return goals.toSorted((a, b) => {
+    const order = group(a) - group(b);
+    return order || (group(a) ? 0 : (a.due ?? '').localeCompare(b.due ?? ''));
+  });
+}

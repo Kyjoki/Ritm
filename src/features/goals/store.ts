@@ -25,7 +25,7 @@ const printOf = (map: GoalsMap): string =>
     map.acts.map((row) => row.map((a) => a?.n ?? null)),
     Object.entries(map.also).sort(([a], [b]) => (a < b ? -1 : 1)),
     Object.entries(map.links ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
-    map.goals.map((g) => [g.n, g.d, g.p, g.due ?? null]),
+    map.goals.map((g) => [g.n, g.d, g.p, g.due ?? null, g.acts ?? []]),
     map.wishes,
   ]);
 /** An answer cut short on its way counts as no answer. */

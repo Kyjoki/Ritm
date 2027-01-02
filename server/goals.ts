@@ -19,18 +19,30 @@ export function emptyGoalsSnapshot(): GoalsSnapshot {
   };
 }
 
+const actionsOnMap = (acts: GoalsMap['acts']): Set<string | undefined> =>
+  new Set(acts.flatMap((row) => row.map((a) => a?.n.trim().toLowerCase())));
+
 /** Links whose action is still on the map. */
 function linksOnMap(links: GoalsMap['links'] = {}, acts: GoalsMap['acts']): GoalsMap['links'] {
-  const alive = new Set(acts.flatMap((row) => row.map((a) => a?.n.trim().toLowerCase())));
+  const alive = actionsOnMap(acts);
   return Object.fromEntries(Object.entries(links).filter(([key]) => alive.has(key)));
 }
 
-/** A page opened before deadlines existed sends goals without the field: keep what is stored. */
-function goalsWithDue(goals: GoalItem[], stored: GoalItem[]): GoalItem[] {
-  const dueOf = new Map(stored.map((goal) => [goal.n.trim().toLowerCase(), goal.due]));
+/** A page older than a field of a goal sends goals without it: keep what is stored. */
+function completeGoals(goals: GoalItem[], stored: GoalItem[], onMap: GoalsMap['acts']): GoalItem[] {
+  const alive = actionsOnMap(onMap);
+  const before = new Map(stored.map((goal) => [goal.n.trim().toLowerCase(), goal]));
   return goals.map((goal) => {
-    const due = goal.due === undefined ? dueOf.get(goal.n.trim().toLowerCase()) : goal.due;
-    return { n: goal.n, d: goal.d, p: goal.p, ...(due ? { due } : {}) };
+    const old = before.get(goal.n.trim().toLowerCase());
+    const due = goal.due === undefined ? old?.due : goal.due;
+    const acts = [...new Set(goal.acts ?? old?.acts)].filter((key) => alive.has(key));
+    return {
+      n: goal.n,
+      d: goal.d,
+      p: goal.p,
+      ...(due ? { due } : {}),
+      ...(acts.length ? { acts } : {}),
+    };
   });
 }
 
@@ -49,6 +61,6 @@ export function nextGoalsSnapshot(
   const parsed = goalsMapSchema.parse(map);
   // A page opened before this field existed does not send it and must not erase it.
   const links = parsed.links ?? linksOnMap(current.map.links, parsed.acts);
-  const goals = goalsWithDue(parsed.goals, current.map.goals);
+  const goals = completeGoals(parsed.goals, current.map.goals, parsed.acts);
   return { map: { ...parsed, links, goals }, revision: current.revision + 1 };
 }

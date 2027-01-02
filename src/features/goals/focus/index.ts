@@ -89,11 +89,6 @@ export function mountFocus(host: LookHost): Look {
   );
   const goals = createGoals({
     openEditor: edit,
-    openDirection(d) {
-      table.setOut(false);
-      table.setFocus(d, { quiet: true });
-      show('map');
-    },
   });
   const wishes = createWishes({
     target: () => pages.button('goals'),
@@ -234,6 +229,7 @@ export function mountFocus(host: LookHost): Look {
     marks() {
       table.marks();
       graph.marks();
+      goals.sync(); // a new day brings the deadlines closer
     },
   };
 }

@@ -20,6 +20,7 @@ import {
 } from '../model';
 import { habitPart } from '../habit-part';
 import { onHabits } from '../habits';
+import { actionTies, goalTies, type TiePart } from '../tie-part';
 import { fitHeight, getFrame, h, icon, isPhone, observeSize, signal } from '../dom';
 import type { LookHost } from '../look';
 import { play } from './ui';
@@ -71,6 +72,7 @@ interface Subject {
   commit: (text: string) => void;
   choices: (close: () => void) => Choices;
   habit?: ReturnType<typeof habitPart>;
+  ties?: { title: string; part: TiePart };
   remove?: () => void;
 }
 function subjectOf(target: Target, { tell, renamed }: EditorOptions): Subject | null {
@@ -110,6 +112,7 @@ function subjectOf(target: Target, { tell, renamed }: EditorOptions): Subject | 
             }),
           ),
         ),
+      ties: { title: tr('Что помогает'), part: goalTies(() => key) },
       remove() {
         const current = now();
         if (current) tell(tr('Цель удалена'), removeGoal(current));
@@ -144,6 +147,7 @@ function subjectOf(target: Target, { tell, renamed }: EditorOptions): Subject | 
           ),
       ),
     habit: habitPart(() => key),
+    ties: { title: tr('Цели'), part: actionTies(() => key) },
     remove: () => tell(tr('Действие удалено'), removeAction(key)),
   };
 }
@@ -188,8 +192,11 @@ export function openEditor(target: Target, anchor: Anchor, options: EditorOption
     if (fade) fade.onfinish = () => dialog.close();
     else dialog.close();
   };
-  const habit = subject.habit;
-  const stops = habit ? [onHabits(habit.refresh), onChange(habit.refresh)] : [];
+  const { habit, ties } = subject;
+  const stops = [
+    ...(habit ? [onHabits(habit.refresh), onChange(habit.refresh)] : []),
+    ...(ties ? [onChange(ties.part.refresh)] : []),
+  ];
   let stopSize = () => {};
   const gone = () => {
     stopSize();
@@ -225,6 +232,9 @@ export function openEditor(target: Target, anchor: Anchor, options: EditorOption
   dialog.append(
     h('div', { class: 'editor-name' }, input),
     subject.habit?.el ?? '',
+    ties && ties.part.el.querySelector('.tie')
+      ? h('div', {}, h('h3', {}, ties.title), ties.part.el)
+      : '',
     subject.choices(close) ?? '',
     h(
       'div',
@@ -264,7 +274,7 @@ export function openEditor(target: Target, anchor: Anchor, options: EditorOption
   fitHeight(input);
   const rect = anchor.getBoundingClientRect();
   position(dialog, rect);
-  if (habit) stopSize = observeSize(dialog, () => position(dialog, rect));
+  if (habit || ties) stopSize = observeSize(dialog, () => position(dialog, rect));
   if (matchMedia('(pointer: coarse)').matches) input.blur();
   play(
     dialog,

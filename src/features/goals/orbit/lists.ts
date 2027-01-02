@@ -3,11 +3,11 @@ import { DIR_ICONS, HUES } from '../palette';
 import {
   S,
   TEXT_MAX,
-  actionList,
   addGoal,
   addWish,
   hasRoom,
   dirName,
+  goalActions,
   hasGoal,
   id,
   removeGoal,
@@ -18,7 +18,10 @@ import {
   wishToGoal,
 } from '../model';
 import { activeElement, h, icon, pick } from '../dom';
+import { byDeadline, isSoon } from '../due';
 import { duePart, dueText } from '../due-part';
+import { getToday } from '../habits';
+import { goalTies } from '../tie-part';
 import {
   actionRow,
   addField,
@@ -28,6 +31,7 @@ import {
   iconButton,
   keyed,
   setIcon,
+  tieDrawer,
   titleField,
   type Go,
   type Part,
@@ -77,14 +81,19 @@ function goalDetails(key: string, go: Go, tell: Tell, renamed: (next: string) =>
   progress.onchange = () => setGoal(now(), { p: progress.valueAsNumber });
   const rows = h('div', { class: 'rows' });
   const feeds = h('h3', {}, tr('Что помогает'));
+  const ties = tieDrawer(
+    tr('Привязать действие'),
+    goalTies(() => id(now().n)),
+  );
   const refresh = () => {
     title.refresh();
     dirs.refresh();
     due.refresh();
     if (activeElement() !== progress || !progress.matches(':active'))
       progress.value = String(now().p);
-    const helpers = actionList().filter((a) => a.dirs.includes(now().d));
+    const helpers = goalActions(now());
     feeds.style.visibility = helpers.length ? '' : 'hidden';
+    ties.refresh();
     keyed(rows, helpers, (a) => a.id, ...actionRow((k) => go(k, 'graph')));
   };
   refresh();
@@ -106,6 +115,7 @@ function goalDetails(key: string, go: Go, tell: Tell, renamed: (next: string) =>
         dirs.el,
         h('div', { class: 'details-head' }, feeds, remove),
         rows,
+        ties.el,
       ),
     ),
     refresh,
@@ -145,7 +155,7 @@ export function goalsView({
     empty.hidden = S.goals.length > 0;
     keyed(
       list,
-      S.goals.map((g) => ({ ...g, key: bodyKey('g', g.n) })),
+      byDeadline(S.goals).map((g) => ({ ...g, key: bodyKey('g', g.n) })),
       (g) => g.key,
       makeCard,
       (el, g) => {
@@ -162,6 +172,7 @@ export function goalsView({
         const isOpen = open === g.key,
           old = views.get(el);
         el.classList.toggle('is-open', isOpen);
+        el.classList.toggle('is-soon', isSoon(g, getToday()));
         pick(el, '.goal-row').setAttribute('aria-expanded', String(isOpen));
         if (isOpen && !old) {
           const details = goalDetails(g.key, go, tell, (next) => (open = next));

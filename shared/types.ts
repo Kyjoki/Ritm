@@ -318,6 +318,8 @@ export interface GoalItem {
   p: number;
   /** Day of the deadline; null when it was removed, missing when it was never set. */
   due?: string | null;
+  /** Actions tied to the goal, by their text in lower case; missing when none were ever tied. */
+  acts?: string[];
 }
 /** The 9×9 map. The same text in several squares is one action. */
 export interface GoalsMap {

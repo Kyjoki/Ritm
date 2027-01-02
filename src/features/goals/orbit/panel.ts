@@ -1,4 +1,5 @@
 // The inspector: always says something about what is in focus and edits it right there.
+import type { GoalItem } from '../../../../shared/types';
 import { HUES, iconFor } from '../palette';
 import {
   NAME_MAX,
@@ -10,6 +11,7 @@ import {
   filled,
   findAction,
   freeSlot,
+  goalsOf,
   isIn,
   removeAction,
   renameAction,
@@ -18,7 +20,9 @@ import {
   tr,
 } from '../model';
 import { activeElement, getFrame, h, icon, isPhone, pick } from '../dom';
+import { byDeadline } from '../due';
 import { habitPart } from '../habit-part';
+import { actionTies } from '../tie-part';
 import { actionsWord, linksWord } from '../words';
 import {
   actionRow,
@@ -30,6 +34,7 @@ import {
   keyed,
   range,
   stats,
+  tieDrawer,
   titleField,
   type Go,
   type Part,
@@ -51,13 +56,14 @@ const back = (label: string, onclick: () => void) =>
 const headOf = (mark: HTMLElement, title: Part, sum: Part) =>
   h('header', { class: 'head' }, mark, h('div', { class: 'head-text' }, title.el, sum.el));
 
-/** Goals that the thing in focus leads to; hidden when there are none. */
-function goalGroup(go: Go, inDirs: () => number[]): Part {
+/** Goals that the thing in focus leads to; hidden when there are none and nothing to tie. */
+function goalGroup(go: Go, goals: () => GoalItem[], ties?: Part): Part {
   const rows = h('div', { class: 'rows' });
-  const el = group(tr('Цели'), rows);
+  const el = group(tr('Цели'), rows, ...(ties ? [ties.el] : []));
   const refresh = () => {
-    const list = S.goals.filter((g) => inDirs().includes(g.d));
-    el.hidden = !list.length;
+    const list = byDeadline(goals());
+    ties?.refresh();
+    el.hidden = !list.length && (!ties || ties.el.hidden);
     keyed(
       rows,
       list,
@@ -125,7 +131,7 @@ function overview(go: Go): PanelView {
         pick(el, '.row-count').textContent = String(filled(d));
       },
     );
-  const goals = goalGroup(go, () => range(SIDE));
+  const goals = goalGroup(go, () => S.goals);
   fill();
   return {
     el: [
@@ -157,7 +163,7 @@ function direction(d: number, go: Go): PanelView {
   const own = h('div', { class: 'rows' }),
     foreign = h('div', { class: 'rows' });
   const add = addField(tr('Новое действие'), NAME_MAX, (v) => addAction(d, freeSlot(d), v));
-  const goals = goalGroup(go, () => [d]);
+  const goals = goalGroup(go, () => S.goals.filter((g) => g.d === d));
   const shared = group(tr('Общие действия'), foreign);
   const fill = () => {
     const [make, update] = actionRow(go);
@@ -218,7 +224,14 @@ function action(key: string, go: Go, tell: Tell): PanelView | null {
     go(`d:${home}`);
     tell(tr('Действие удалено'), undo);
   });
-  const goals = goalGroup(go, () => now().dirs);
+  const goals = goalGroup(
+    go,
+    () => goalsOf(key),
+    tieDrawer(
+      tr('Привязать к цели'),
+      actionTies(() => key),
+    ),
+  );
   const habit = habitPart(() => key);
   habit.el.classList.add('group');
   habit.el.style.setProperty('--c', HUES[first.home]);

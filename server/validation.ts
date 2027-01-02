@@ -115,6 +115,10 @@ export const goalsMapSchema = z
             d: direction,
             p: z.number().int().min(0).max(100),
             due: dateValue.nullable().optional(),
+            acts: z
+              .array(z.string().min(1).max(120))
+              .max(GOALS_SIDE * GOALS_SIDE)
+              .optional(),
           })
           .strict(),
       )

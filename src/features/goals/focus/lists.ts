@@ -4,11 +4,11 @@ import { dirIcon, hue } from '../palette';
 import {
   S,
   TEXT_MAX,
-  actionList,
   addGoal,
   addWish,
   hasRoom,
   dirName,
+  goalActions,
   hasGoal,
   id,
   removeWish,
@@ -29,10 +29,10 @@ import {
 } from '../dom';
 import type { LookHost } from '../look';
 import type { Target } from './editor';
+import { byDeadline, isSoon } from '../due';
 import { duePart } from '../due-part';
+import { getToday } from '../habits';
 import { flipList, play } from './ui';
-
-const MAX_ACTIONS = 5;
 
 /** `onAdd` returns false when nothing was added: then the text stays in the line. */
 function captureLine(label: string, onAdd: (text: string) => boolean, extra?: HTMLElement) {
@@ -166,10 +166,9 @@ const enterRows = (list: HTMLElement) =>
   );
 
 interface GoalsOptions {
-  openDirection: (d: number) => void;
   openEditor: (target: Target, anchor: Element) => void;
 }
-export function createGoals({ openDirection, openEditor }: GoalsOptions) {
+export function createGoals({ openEditor }: GoalsOptions) {
   let chosen = 0;
   const picks = dirButtons(
     (d) => {
@@ -233,9 +232,13 @@ export function createGoals({ openDirection, openEditor }: GoalsOptions) {
       h('div', { class: 'goal-line' }, h('i'), range),
       h(
         'button',
-        { type: 'button', class: 'goal-acts', onclick: () => openDirection(now().d) },
+        {
+          type: 'button',
+          class: 'goal-acts',
+          onclick: (e) => openEditor({ goal: id(now().n) }, e.currentTarget),
+        },
+        icon('plus'),
         h('span'),
-        icon('next'),
       ),
       due.el,
     );
@@ -252,12 +255,11 @@ export function createGoals({ openDirection, openEditor }: GoalsOptions) {
     pick(li, '.goal-sign').replaceChildren(icon(dirIcon(goal.d)));
     pick(li, '.goal-dir-name').textContent = dirName(goal.d);
     pick(li, 'input').setAttribute('aria-label', `${tr('Прогресс')}: ${goal.n}`);
-    const names = actionList()
-      .filter((a) => a.dirs.includes(goal.d))
-      .slice(0, MAX_ACTIONS)
-      .map((a) => a.name);
-    acts.hidden = !names.length;
-    pick(acts, 'span').textContent = names.join('  ·  ');
+    const names = goalActions(goal).map((a) => a.name);
+    acts.hidden = !S.acts.flat().some(Boolean);
+    acts.classList.toggle('is-set', names.length > 0);
+    pick(acts, 'span').textContent = names.join('  ·  ') || tr('Привязать действие');
+    li.classList.toggle('is-soon', isSoon(goal, getToday()));
     dues.get(li)?.();
     setProgress(li, goal.p);
   }
@@ -276,14 +278,20 @@ export function createGoals({ openDirection, openEditor }: GoalsOptions) {
     syncPicks();
     empty.hidden = S.goals.length > 0;
     // Progress alone never rebuilds a row, so dragging stays smooth and entrances do not replay.
-    const next = JSON.stringify([S.goals.map((g) => [g.n, g.d, g.due]), S.acts, S.also, S.dirs]);
+    const goals = byDeadline(S.goals);
+    const next = JSON.stringify([
+      goals.map((g) => [g.n, g.d, g.due, g.acts, g.p >= 100]),
+      S.acts,
+      S.dirs,
+      getToday(),
+    ]);
     if (next !== drawn) {
       drawn = next;
-      flipList(list, () => reconcile(list, S.goals, (g) => id(g.n), row, fillRow));
+      flipList(list, () => reconcile(list, goals, (g) => id(g.n), row, fillRow));
       fitAll(list);
       return;
     }
-    S.goals.forEach((g, i) => setProgress(list.children[i] as HTMLElement, g.p));
+    goals.forEach((g, i) => setProgress(list.children[i] as HTMLElement, g.p));
   }
   observeSize(list, () => fitAll(list));
   return { el, sync, enter: () => enterRows(list) };

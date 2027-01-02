@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyGoalsSnapshot, nextGoalsSnapshot } from '../server/goals.ts';
 import { goalsMapSchema } from '../server/validation.ts';
-import { daysBetween, nearestGoal } from '../src/features/goals/due.ts';
+import { byDeadline, daysBetween, isSoon, nearestGoal } from '../src/features/goals/due.ts';
 import type { GoalItem, GoalsMap } from '../shared/types.ts';
 
 const mapWith = (goals: GoalItem[]): GoalsMap => ({ ...emptyGoalsSnapshot().map, goals });
@@ -54,4 +54,28 @@ test('days are counted by the calendar', () => {
   assert.equal(daysBetween('2027-01-30', '2027-02-02'), 3);
   assert.equal(daysBetween('2027-03-28', '2027-03-29'), 1);
   assert.equal(daysBetween('2027-01-02', '2027-01-01'), -1);
+});
+
+test('goals go by deadline, then without one, finished last', () => {
+  const goals = [
+    goal('Free'),
+    goal('Done', '2027-01-03', 100),
+    goal('Later', '2027-06-30'),
+    goal('Next', '2027-01-11'),
+    goal('Free too'),
+  ];
+  assert.deepEqual(
+    byDeadline(goals).map((g) => g.n),
+    ['Next', 'Later', 'Free', 'Free too', 'Done'],
+  );
+  assert.equal(goals[0].n, 'Free');
+});
+
+test('a goal stands out when less than 14 days are left', () => {
+  const soon = (due: string | undefined, p = 0) => isSoon(goal('Read', due, p), '2027-01-02');
+  assert.equal(soon('2027-01-15'), true);
+  assert.equal(soon('2027-01-16'), false);
+  assert.equal(soon('2026-12-30'), true);
+  assert.equal(soon('2027-01-05', 100), false);
+  assert.equal(soon(undefined), false);
 });

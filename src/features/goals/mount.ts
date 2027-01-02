@@ -10,6 +10,7 @@ import { mountOrbit } from './orbit';
 import baseCss from './base.css?inline';
 import habitCss from './habit.css?inline';
 import dueCss from './due.css?inline';
+import tieCss from './tie.css?inline';
 import focusCss from './focus/style.css?inline';
 import focusMapCss from './focus/map.css?inline';
 import focusModesCss from './focus/map-modes.css?inline';
@@ -31,9 +32,10 @@ const CSS_OF: Record<LookName, string> = {
     focusListsCss,
     habitCss,
     dueCss,
+    tieCss,
     baseCss,
   ].join('\n'),
-  orbit: [orbitCss, orbitSceneCss, orbitPanelCss, habitCss, dueCss, baseCss].join('\n'),
+  orbit: [orbitCss, orbitSceneCss, orbitPanelCss, habitCss, dueCss, tieCss, baseCss].join('\n'),
 };
 const MOUNT: Record<LookName, (host: LookHost) => Look> = { focus: mountFocus, orbit: mountOrbit };
 

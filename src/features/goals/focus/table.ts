@@ -16,6 +16,7 @@ import {
   type Action,
 } from '../model';
 import { activeElement, getFrame, h, icon, pick, reducedMotion, signal, targetOf } from '../dom';
+import { byDeadline } from '../due';
 import { isDoneToday } from '../habits';
 import { lensFilter, play, EASE } from './ui';
 import type { LookHost } from '../look';
@@ -477,7 +478,7 @@ export function createTable({
     // A new map has nothing to say yet: give the place to the squares.
     el.classList.toggle('is-bare', !all.length && !S.goals.length);
     const mine = focus < 0 ? all : all.filter((a) => a.dirs.includes(focus));
-    const goals = S.goals.filter((g) => focus < 0 || g.d === focus);
+    const goals = byDeadline(S.goals).filter((g) => focus < 0 || g.d === focus);
     const links = S.dirs
       .map((_, d) => ({ d, by: mine.filter((a) => a.dirs.includes(d)) }))
       .filter((v) => v.d !== focus && v.by.length);

@@ -27,7 +27,8 @@
       "claude/ritm-web-login": false,
       "goals-map": false,
       "goals-habits": false,
-      "today-screen": false
+      "today-screen": false,
+      "goals-actions": false
     }
   },
   "framework": "vite",

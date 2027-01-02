@@ -3,6 +3,7 @@ import { DIR_ICONS, HUES, iconFor } from '../palette';
 import { NAME_MAX, SIDE, dirName, id, tr, type Action } from '../model';
 import { activeElement, fitHeight, h, icon, later, pick, reducedMotion } from '../dom';
 import { ICONS } from '../icons';
+import type { TiePart } from '../tie-part';
 
 export type Go = (key: string | null, to?: 'graph' | 'goals' | 'wishes') => void;
 export type Tell = (text: string, undo: () => void) => void;
@@ -155,6 +156,32 @@ export const iconButton = (name: string, label: string, onclick: () => void): HT
     { type: 'button', class: 'icon-button', 'aria-label': label, title: label, onclick },
     icon(name),
   );
+
+/** The switches between actions and goals, behind one button; hidden while there is nothing to tie. */
+export function tieDrawer(label: string, ties: TiePart): Part {
+  ties.el.hidden = true;
+  const button = h(
+    'button',
+    {
+      type: 'button',
+      class: 'ties-open',
+      'aria-expanded': 'false',
+      onclick: () => {
+        ties.el.hidden = !ties.el.hidden;
+        button.setAttribute('aria-expanded', String(!ties.el.hidden));
+      },
+    },
+    icon('plus'),
+    label,
+  );
+  const el = h('div', {}, button, ties.el);
+  const refresh = () => {
+    ties.refresh();
+    el.hidden = !ties.el.querySelector('.tie');
+  };
+  refresh();
+  return { el, refresh };
+}
 
 /** Numbers with a word; a changed number settles with a small hop. */
 export function stats(list: { count: () => number; word: (n: number) => string }[]): Part {

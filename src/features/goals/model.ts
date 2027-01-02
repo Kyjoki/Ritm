@@ -79,6 +79,34 @@ export function linkHabit(key: string, habit: string | null): void {
   });
 }
 
+/** For use inside save(): the goals of one action follow its new text. */
+function renameInGoals(key: string, next: string): void {
+  if (key === next) return;
+  S.goals = S.goals.map((g) =>
+    g.acts?.includes(key)
+      ? { ...g, acts: [...new Set(g.acts.map((k) => (k === key ? next : k)))] }
+      : g,
+  );
+}
+/** For use inside save(): ties the action to these goals again. */
+function giveGoals(key: string, goals: string[]): void {
+  S.goals = S.goals.map((g) =>
+    goals.includes(id(g.n)) && !g.acts?.includes(key)
+      ? { ...g, acts: [...(g.acts ?? []), key] }
+      : g,
+  );
+}
+export const goalsOf = (key: string): GoalItem[] => S.goals.filter((g) => g.acts?.includes(key));
+const goalIdsOf = (key: string) => goalsOf(key).map((g) => id(g.n));
+export const goalActions = (goal: GoalItem): Action[] =>
+  actionList().filter((a) => goal.acts?.includes(a.id));
+/** Ties an action to a goal or unties it. */
+export function toggleGoalAction(goal: GoalItem, key: string): void {
+  const acts = goal.acts ?? [];
+  if (!findAction(key)) return;
+  setGoal(goal, { acts: acts.includes(key) ? acts.filter((k) => k !== key) : [...acts, key] });
+}
+
 export function save(change: () => void): void {
   change();
   const alive = new Set(S.acts.flat().flatMap((a) => (a ? [id(a.n)] : [])));
@@ -86,6 +114,11 @@ export function save(change: () => void): void {
     Object.entries(S.also).filter(([key, dirs]) => dirs.length > 0 && alive.has(key)),
   );
   S.links = Object.fromEntries(Object.entries(S.links).filter(([key]) => alive.has(key)));
+  S.goals = S.goals.map((g) =>
+    g.acts?.some((key) => !alive.has(key))
+      ? { ...g, acts: g.acts.filter((key) => alive.has(key)) }
+      : g,
+  );
   persist({ ...S });
   emit();
 }
@@ -133,7 +166,10 @@ export function setSquare(d: number, s: number, value: string): boolean {
     const habit = old && value ? habitLink(id(old.n)) : undefined;
     S.acts = withSquare(d, s, value);
     // A new name of the action takes the habit along, unless the old action still stands elsewhere.
-    if (old && !findAction(id(old.n))) giveHabit(id(value), habit);
+    if (old && value && !findAction(id(old.n))) {
+      giveHabit(id(value), habit);
+      renameInGoals(id(old.n), id(value));
+    }
     if (links.length)
       S.also = { ...S.also, [id(value)]: [...new Set([...linksOf(id(value)), ...links])] };
   });
@@ -144,7 +180,8 @@ export function clearSquare(d: number, s: number): () => void {
   const old = S.acts[d][s];
   const key = id(old?.n ?? '');
   const links = linksOf(key),
-    habit = habitLink(key);
+    habit = habitLink(key),
+    goals = goalIdsOf(key);
   setSquare(d, s, '');
   return () =>
     save(() => {
@@ -152,6 +189,7 @@ export function clearSquare(d: number, s: number): () => void {
       if (!S.acts[d][s] && !isIn(d, key)) S.acts = withSquare(d, s, old.n);
       S.also = { ...S.also, [key]: [...new Set([...linksOf(key), ...links])] };
       giveHabit(key, habit);
+      giveGoals(key, goals);
     });
 }
 export const addAction = (d: number, s: number, name: string): boolean =>
@@ -171,6 +209,7 @@ export function renameAction(key: string, name: string): string {
     });
     S.also = { ...S.also, [next]: links };
     giveHabit(next, habitLink(key));
+    renameInGoals(key, next);
   });
   return next;
 }
@@ -178,7 +217,8 @@ export function renameAction(key: string, name: string): string {
 export function removeAction(key: string): () => void {
   const before = S.acts;
   const links = linksOf(key),
-    habit = habitLink(key);
+    habit = habitLink(key),
+    goals = goalIdsOf(key);
   save(() => {
     S.acts = S.acts.map((row) => row.map((a) => (a && id(a.n) === key ? null : a)));
   });
@@ -193,6 +233,7 @@ export function removeAction(key: string): () => void {
       });
       S.also = { ...S.also, [key]: [...new Set([...linksOf(key), ...links])] };
       giveHabit(key, habit);
+      giveGoals(key, goals);
     });
 }
 /** A link can be a copy of the action in another block or a plain "also affects". Both switch off here. */

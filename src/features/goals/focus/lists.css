@@ -224,8 +224,8 @@
 .goal-acts:hover {
   color: var(--text);
 }
-.goal-acts:hover .i {
-  transform: translateX(4px);
+.goal-acts.is-set .i {
+  display: none;
 }
 /* ---- wishes ---- */
 .wishes {
